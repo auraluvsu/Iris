@@ -2,7 +2,8 @@ import { useState, useMemo, useRef, useEffect, CSSProperties, RefObject } from "
 import {
   DndContext,
   DragOverlay,
-  PointerSensor,
+  MouseSensor,
+  TouchSensor,
   KeyboardSensor,
   useSensor,
   useSensors,
@@ -20,7 +21,17 @@ import {
   sortableKeyboardCoordinates,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { Plus, Trash2, Link, Layers, Palette, Archive, Repeat } from "lucide-react";
+import {
+  Plus,
+  Trash2,
+  Link,
+  Layers,
+  Palette,
+  Archive,
+  Repeat,
+  MoreHorizontal,
+  ArrowRight,
+} from "lucide-react";
 import CardModal from "../components/CardModal";
 import BackdropPicker from "../components/BackdropPicker";
 import BackdropLayers from "../components/BackdropLayers";
@@ -36,6 +47,8 @@ import { isOverlayOpen, keyInfo, shortcutAction } from "../utils/shortcuts";
 import TagChip from "../components/TagChip";
 import UndoToast from "../components/UndoToast";
 import FilterBar from "../components/FilterBar";
+import ActionSheet, { type SheetAction } from "../components/ActionSheet";
+import { useIsMobile } from "../utils/useMediaQuery";
 import { EMPTY_FILTERS, filterCards, type CardFilters } from "../utils/filterCards";
 import type { Card, CardStage } from "../types";
 import { SyntheticListenerMap } from "@dnd-kit/core/dist/hooks/utilities";
@@ -62,6 +75,8 @@ interface StatusMeta {
 
 interface StageMeta {
   label: string;
+  /** Shorter label for the phone stage tabs. */
+  short: string;
   accent: string;
 }
 
@@ -80,9 +95,9 @@ const STATUS_META: Record<string, StatusMeta> = {
 };
 
 const STAGE_META: Record<string, StageMeta> = {
-  todo: { label: "Yet to Start", accent: "var(--faint)" },
-  inprogress: { label: "Working On", accent: "var(--jade)" },
-  done: { label: "Done", accent: "var(--jade-dark)" },
+  todo: { label: "Yet to Start", short: "To start", accent: "var(--faint)" },
+  inprogress: { label: "Working On", short: "Working", accent: "var(--jade)" },
+  done: { label: "Done", short: "Done", accent: "var(--jade-dark)" },
 };
 
 const STAGES = ["todo", "inprogress", "done"] as const;
@@ -103,8 +118,12 @@ export default function TasksPage({ searchRef }: TasksPageProps) {
   const [showArchive, setShowArchive] = useState(false);
   const [activeCard, setActiveCard] = useState<Card | null>(null);
   const [doneFlash, setDoneFlash] = useState<string | null>(null);
+  const mobile = useIsMobile();
+  const [mobileStage, setMobileStage] = useState<CardStage>("todo");
+  const [sheetCard, setSheetCard] = useState<Card | null>(null);
   const [filters, setFilters] = useState<CardFilters>(EMPTY_FILTERS);
   const [undoState, setUndoState] = useState<UndoState | null>(null);
+  const undoSeq = useRef(0); // unique key per toast, so a repeat action restarts the timer
   const prevStageRef = useRef<PrevStageRef>({});
   // Undo runs later, so it reads the latest lists through refs instead of a stale closure.
   const cardsRef = useRef(cards);
@@ -137,7 +156,7 @@ export default function TasksPage({ searchRef }: TasksPageProps) {
     if (!card) return;
     persist(cards.filter((c) => c.id !== id));
     setUndoState({
-      id: Date.now(),
+      id: ++undoSeq.current,
       message: `Deleted "${card.title}"`,
       undo: () => persist(insertAt(cardsRef.current, card, index)),
     });
@@ -150,7 +169,7 @@ export default function TasksPage({ searchRef }: TasksPageProps) {
     persistAr([{ ...card, archivedAt: new Date().toISOString() }, ...archived]);
     persist(cards.filter((c) => c.id !== id));
     setUndoState({
-      id: Date.now(),
+      id: ++undoSeq.current,
       message: `Archived "${card.title}"`,
       undo: () => {
         persistAr(archivedRef.current.filter((c) => c.id !== id));
@@ -184,7 +203,9 @@ export default function TasksPage({ searchRef }: TasksPageProps) {
   }, [modal, showBdrop, showArchive]);
 
   const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
+    useSensor(MouseSensor, { activationConstraint: { distance: 8 } }),
+    // On touch, a short press starts a drag so a normal swipe still scrolls the page.
+    useSensor(TouchSensor, { activationConstraint: { delay: 220, tolerance: 8 } }),
     // Space picks up and drops a card, arrows move it, Escape cancels.
     // Enter is left free so it can open the card for editing.
     useSensor(KeyboardSensor, {
@@ -245,8 +266,33 @@ export default function TasksPage({ searchRef }: TasksPageProps) {
     }
   };
 
+  const sheetActions = (card: Card): SheetAction[] => [
+    ...STAGES.filter((st) => st !== card.stage).map(
+      (st): SheetAction => ({
+        id: `move:${st}`,
+        label: `Move to ${STAGE_META[st].label}`,
+        icon: <ArrowRight size={18} />,
+      }),
+    ),
+    { id: "archive", label: "Archive", icon: <Archive size={18} /> },
+    { id: "delete", label: "Delete", icon: <Trash2 size={18} />, danger: true },
+  ];
+
+  const handleSheetSelect = (id: string): void => {
+    if (!sheetCard) return;
+    if (id.startsWith("move:")) {
+      persist(moveToStage(cards, sheetCard.id, id.slice(5) as CardStage));
+    } else if (id === "archive") archiveCard(sheetCard.id);
+    else if (id === "delete") deleteCard(sheetCard.id);
+  };
+
   return (
-    <div style={{ ...s.page, position: "relative", zIndex: 0 }}>
+    <div
+      style={{
+        ...s.page,
+        ...(mobile ? s.pageMobile : {}),
+      }}
+    >
       <BackdropLayers backdrop={backdrop} />
       <style>{`
         @keyframes doneFlash {
@@ -271,19 +317,30 @@ export default function TasksPage({ searchRef }: TasksPageProps) {
           </span>
         </div>
         <div style={{ display: "flex", gap: 8 }}>
-          <button style={s.iconBarBtn} onClick={() => setShowArchive(true)}>
-            <Archive size={14} />
-            Archive
+          <button
+            style={mobile ? { ...s.iconBarBtn, ...s.iconBarBtnMobile } : s.iconBarBtn}
+            onClick={() => setShowArchive(true)}
+            aria-label={mobile ? "Archive" : undefined}
+          >
+            <Archive size={mobile ? 18 : 14} />
+            {!mobile && "Archive"}
             {archived.length > 0 && (
               <span style={s.archiveBadge}>{archived.length}</span>
             )}
           </button>
-          <button style={s.iconBarBtn} onClick={() => setShowBdrop(true)}>
-            <Palette size={14} /> Backdrop
+          <button
+            style={mobile ? { ...s.iconBarBtn, ...s.iconBarBtnMobile } : s.iconBarBtn}
+            onClick={() => setShowBdrop(true)}
+            aria-label={mobile ? "Backdrop" : undefined}
+          >
+            <Palette size={mobile ? 18 : 14} />
+            {!mobile && " Backdrop"}
           </button>
-          <button style={s.addBtn} onClick={() => setModal({})}>
-            <Plus size={14} /> New card
-          </button>
+          {!mobile && (
+            <button style={s.addBtn} onClick={() => setModal({})}>
+              <Plus size={14} /> New card
+            </button>
+          )}
         </div>
       </div>
 
@@ -296,6 +353,7 @@ export default function TasksPage({ searchRef }: TasksPageProps) {
         searchRef={searchRef}
       />
 
+      {!mobile && (
       <div style={s.legend}>
         {Object.entries(STATUS_META).map(([k, v]) => (
           <div key={k} style={s.legendItem}>
@@ -339,6 +397,7 @@ export default function TasksPage({ searchRef }: TasksPageProps) {
           press / to quick-add · ? for shortcuts
         </div>
       </div>
+      )}
 
       <DndContext
         sensors={sensors}
@@ -352,17 +411,49 @@ export default function TasksPage({ searchRef }: TasksPageProps) {
         onDragStart={handleDragStart}
         onDragEnd={handleDragEnd}
       >
-        <div style={s.board}>
-          {STAGES.map((stage) => (
+        {mobile && (
+          <div role="tablist" aria-label="Stage" style={s.stageTabs}>
+            {STAGES.map((stage) => {
+              const on = mobileStage === stage;
+              return (
+                <button
+                  key={stage}
+                  role="tab"
+                  id={`stage-tab-${stage}`}
+                  aria-selected={on}
+                  aria-controls="stage-panel"
+                  onClick={() => setMobileStage(stage)}
+                  style={{
+                    ...s.stageTab,
+                    color: on ? "var(--jade)" : "var(--muted)",
+                    borderBottomColor: on ? "var(--jade)" : "transparent",
+                  }}
+                >
+                  {STAGE_META[stage].short}
+                  <span style={s.stageTabCount}>{(cardsByStage[stage] || []).length}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+        <div
+          style={mobile ? s.boardMobile : s.board}
+          {...(mobile
+            ? { role: "tabpanel", id: "stage-panel", "aria-labelledby": `stage-tab-${mobileStage}` }
+            : {})}
+        >
+          {(mobile ? [mobileStage] : STAGES).map((stage) => (
             <Column
               key={stage}
               stage={stage}
               cards={cardsByStage[stage] || []}
               doneFlash={doneFlash}
+              hideHeader={mobile}
               onAdd={() => setModal({ card: { stage } })}
               onEdit={(card) => setModal({ card })}
               onDelete={deleteCard}
               onArchive={archiveCard}
+              onMenu={setSheetCard}
             />
           ))}
         </div>
@@ -378,6 +469,19 @@ export default function TasksPage({ searchRef }: TasksPageProps) {
           onClose={() => setModal(null)}
           onArchive={archiveCard}
           tagSuggestions={allTags}
+        />
+      )}
+      {mobile && modal === null && (
+        <button style={s.fab} onClick={() => setModal({ card: { stage: mobileStage } })} aria-label="New card">
+          <Plus size={24} />
+        </button>
+      )}
+      {sheetCard && (
+        <ActionSheet
+          title={sheetCard.title}
+          actions={sheetActions(sheetCard)}
+          onSelect={handleSheetSelect}
+          onClose={() => setSheetCard(null)}
         />
       )}
       {undoState && (
@@ -415,16 +519,21 @@ interface ColumnProps {
   onEdit: (card: Card) => void;
   onDelete: (id: string) => void;
   onArchive: (id: string) => void;
+  onMenu: (card: Card) => void;
+  /** Phones show the stage in tabs, so the column title is redundant. */
+  hideHeader?: boolean;
 }
 
 function Column({
   stage,
   cards,
   doneFlash,
+  hideHeader,
   onAdd,
   onEdit,
   onDelete,
   onArchive,
+  onMenu,
 }: ColumnProps) {
   const meta = STAGE_META[stage];
   const { setNodeRef, isOver } = useDroppable({ id: stage });
@@ -437,10 +546,12 @@ function Column({
         transition: "outline 0.1s",
       }}
     >
-      <div style={{ ...s.colHeader, borderTopColor: meta.accent }}>
-        <span style={s.colTitle}>{meta.label}</span>
-        <span style={s.colCount}>{cards.length}</span>
-      </div>
+      {!hideHeader && (
+        <div style={{ ...s.colHeader, borderTopColor: meta.accent }}>
+          <span style={s.colTitle}>{meta.label}</span>
+          <span style={s.colCount}>{cards.length}</span>
+        </div>
+      )}
       <SortableContext
         items={cards.map((c) => c.id)}
         strategy={verticalListSortingStrategy}
@@ -454,6 +565,7 @@ function Column({
               onEdit={onEdit}
               onDelete={onDelete}
               onArchive={onArchive}
+              onMenu={onMenu}
             />
           ))}
           <button style={s.inlineAdd} onClick={onAdd}>
@@ -471,6 +583,7 @@ interface SortableCardProps {
   onEdit: (card: Card) => void;
   onDelete: (id: string) => void;
   onArchive: (id: string) => void;
+  onMenu: (card: Card) => void;
 }
 
 function SortableCard({
@@ -479,6 +592,7 @@ function SortableCard({
   onEdit,
   onDelete,
   onArchive,
+  onMenu,
 }: SortableCardProps) {
   const {
     attributes,
@@ -503,6 +617,7 @@ function SortableCard({
         onEdit={onEdit}
         onDelete={onDelete}
         onArchive={onArchive}
+        onMenu={onMenu}
         dragListeners={listeners}
         dragAttributes={attributes}
       />
@@ -516,6 +631,7 @@ interface CardChipProps {
   onEdit?: (card: Card) => void;
   onDelete?: (id: string) => void;
   onArchive?: (id: string) => void;
+  onMenu?: (card: Card) => void;
   dragListeners?: SyntheticListenerMap;
   dragAttributes?: DraggableAttributes;
   overlay?: boolean;
@@ -527,13 +643,15 @@ function CardChip({
   onEdit,
   onDelete,
   onArchive,
+  onMenu,
   dragListeners,
   dragAttributes,
   overlay,
 }: CardChipProps) {
+  const mobile = useIsMobile();
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
-  const pointerDown = useRef<{ x: number; y: number } | null>(null);
+  const pointerDown = useRef<{ x: number; y: number; at: number } | null>(null);
 
   const sm = STATUS_META[card.status] || STATUS_META.lenient;
   const doneSubcards = (card.subcards || []).filter((s) => s.done).length;
@@ -541,13 +659,24 @@ function CardChip({
   const due = getDueState(card.dueDate);
 
   const handlePointerDown = (e: React.PointerEvent): void => {
-    pointerDown.current = { x: e.clientX, y: e.clientY };
+    pointerDown.current = { x: e.clientX, y: e.clientY, at: Date.now() };
   };
   const handlePointerUp = (e: React.PointerEvent): void => {
     if (!onEdit || overlay) return;
     const dx = Math.abs(e.clientX - (pointerDown.current?.x ?? e.clientX));
     const dy = Math.abs(e.clientY - (pointerDown.current?.y ?? e.clientY));
-    if (dx < 5 && dy < 5) onEdit(card);
+    // A long press that did not move is a drag that was dropped in place, not a tap.
+    const heldMs = Date.now() - (pointerDown.current?.at ?? Date.now());
+    if (dx < 5 && dy < 5 && heldMs < 500) onEdit(card);
+  };
+
+  // dnd-kit starts mouse drags on mousedown and touch drags on touchstart. Inner buttons
+  // must stop both, or pressing them would start a drag.
+  const stopDrag = {
+    onPointerDown: (e: React.SyntheticEvent): void => e.stopPropagation(),
+    onPointerUp: (e: React.SyntheticEvent): void => e.stopPropagation(),
+    onMouseDown: (e: React.SyntheticEvent): void => e.stopPropagation(),
+    onTouchStart: (e: React.SyntheticEvent): void => e.stopPropagation(),
   };
 
   return (
@@ -563,6 +692,7 @@ function CardChip({
             : "none",
         cursor: overlay ? "grabbing" : "grab",
         userSelect: "none",
+        WebkitTouchCallout: "none",
       }}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
@@ -594,14 +724,26 @@ function CardChip({
               style={{ ...s.dueDot, background: due.color }}
             />
           )}
-          {(hovered || focused) && !overlay && (
+          {mobile && !overlay && onMenu && (
+            <button
+              aria-label={`Actions for ${card.title}`}
+              style={s.menuBtn}
+              {...stopDrag}
+              onClick={(e) => {
+                e.stopPropagation();
+                onMenu(card);
+              }}
+            >
+              <MoreHorizontal size={20} />
+            </button>
+          )}
+          {!mobile && (hovered || focused) && !overlay && (
             <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
               <button
                 title="Delete"
                 aria-label={`Delete ${card.title}`}
                 style={{ ...s.iconBtn, color: "var(--urgent)", padding: 5 }}
-                onPointerDown={(e) => e.stopPropagation()}
-                onPointerUp={(e) => e.stopPropagation()}
+                {...stopDrag}
                 onClick={(e) => {
                   e.stopPropagation();
                   onDelete?.(card.id);
@@ -613,8 +755,7 @@ function CardChip({
                 title="Archive"
                 aria-label={`Archive ${card.title}`}
                 style={{ ...s.iconBtn, color: "var(--jade)", padding: 5 }}
-                onPointerDown={(e) => e.stopPropagation()}
-                onPointerUp={(e) => e.stopPropagation()}
+                {...stopDrag}
                 onClick={(e) => {
                   e.stopPropagation();
                   onArchive?.(card.id);
@@ -690,7 +831,8 @@ const s: Record<string, CSSProperties> = {
     display: "flex",
     flexDirection: "column",
     gap: 16,
-    height: "calc(100vh - 52px)",
+    flex: 1,
+    minHeight: 0,
     overflow: "auto",
     backgroundAttachment: "fixed",
   },
@@ -765,6 +907,68 @@ const s: Record<string, CSSProperties> = {
     height: 14,
     background: "var(--border)",
     margin: "0 2px",
+  },
+  pageMobile: {
+    padding: "12px 12px calc(88px + env(safe-area-inset-bottom, 0px))",
+    gap: 12,
+  },
+  iconBarBtnMobile: { width: 44, height: 44, padding: 0, justifyContent: "center" },
+  // minHeight: when the filter panel is open the page scrolls rather than crushing the list.
+  boardMobile: { display: "flex", flexDirection: "column", flex: 1, minHeight: 280 },
+  stageTabs: { display: "flex", borderBottom: "1px solid var(--border)" },
+  stageTab: {
+    flex: 1,
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    minHeight: 44,
+    background: "none",
+    border: "none",
+    borderBottom: "2px solid transparent",
+    marginBottom: -1,
+    fontFamily: "'DM Mono', monospace",
+    fontSize: 12,
+    letterSpacing: "0.03em",
+    cursor: "pointer",
+  },
+  stageTabCount: {
+    minWidth: 20,
+    padding: "1px 6px",
+    borderRadius: 10,
+    background: "var(--elevated)",
+    color: "var(--muted)",
+    fontSize: 10,
+  },
+  menuBtn: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    width: 36,
+    height: 36,
+    margin: "-6px -8px -6px 0",
+    background: "none",
+    border: "none",
+    borderRadius: "var(--radius)",
+    color: "var(--muted)",
+    cursor: "pointer",
+  },
+  fab: {
+    position: "fixed",
+    right: 16,
+    bottom: "calc(72px + env(safe-area-inset-bottom, 0px))",
+    width: 56,
+    height: 56,
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    background: "var(--jade)",
+    color: "var(--on-jade)",
+    border: "none",
+    borderRadius: "50%",
+    boxShadow: "0 6px 18px rgba(0,0,0,0.4)",
+    zIndex: 30,
+    cursor: "pointer",
   },
   board: {
     display: "grid",

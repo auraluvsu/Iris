@@ -5,12 +5,15 @@ import { useFocusTrap } from "../utils/useFocusTrap";
 import { load, isCardArray } from "../utils/storage";
 import { completionsByDay, sessionsByCard } from "../utils/stats";
 import type { Card } from "../types";
+import { useIsMobile } from "../utils/useMediaQuery";
+import { SHEET_MODAL, SHEET_OVERLAY } from "../utils/sheetStyles";
 
 interface StatsPanelProps {
   onClose: () => void;
 }
 
 export default function StatsPanel({ onClose }: StatsPanelProps) {
+  const mobile = useIsMobile();
   const { sessions } = usePomodoro();
 
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -34,12 +37,12 @@ export default function StatsPanel({ onClose }: StatsPanelProps) {
 
   return (
     <div
-      style={s.overlay}
+      style={mobile ? { ...s.overlay, ...SHEET_OVERLAY } : s.overlay}
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
       <div
         ref={dialogRef}
-        style={s.modal}
+        style={mobile ? { ...s.modal, ...SHEET_MODAL } : s.modal}
         role="dialog"
         aria-modal="true"
         aria-labelledby="stats-title"

@@ -2,12 +2,15 @@ import { useEffect, useRef, CSSProperties } from "react";
 import { X } from "lucide-react";
 import { SHORTCUTS } from "../utils/shortcuts";
 import { useFocusTrap } from "../utils/useFocusTrap";
+import { useIsMobile } from "../utils/useMediaQuery";
+import { SHEET_MODAL, SHEET_OVERLAY } from "../utils/sheetStyles";
 
 interface ShortcutsHelpProps {
   onClose: () => void;
 }
 
 export default function ShortcutsHelp({ onClose }: ShortcutsHelpProps) {
+  const mobile = useIsMobile();
   const dialogRef = useRef<HTMLDivElement>(null);
   useFocusTrap(dialogRef, onClose);
 
@@ -22,12 +25,12 @@ export default function ShortcutsHelp({ onClose }: ShortcutsHelpProps) {
 
   return (
     <div
-      style={s.overlay}
+      style={mobile ? { ...s.overlay, ...SHEET_OVERLAY } : s.overlay}
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
       <div
         ref={dialogRef}
-        style={s.modal}
+        style={mobile ? { ...s.modal, ...SHEET_MODAL } : s.modal}
         role="dialog"
         aria-modal="true"
         aria-labelledby="keys-title"

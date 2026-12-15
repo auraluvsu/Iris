@@ -138,7 +138,7 @@ export default function ArchiveDrawer({ archived, onRestore, onDelete, onClose }
 }
 
 const s: Record<string, CSSProperties> = {
-  drawer: { position: 'fixed', top: 0, right: 0, bottom: 0, width: 360, maxWidth: '92vw', background: 'var(--surface)', borderLeft: '1px solid var(--border)', zIndex: 90, display: 'flex', flexDirection: 'column', overflow: 'hidden' },
+  drawer: { position: 'fixed', top: 0, right: 0, bottom: 0, width: 360, maxWidth: '100vw', background: 'var(--surface)', borderLeft: '1px solid var(--border)', zIndex: 90, display: 'flex', flexDirection: 'column', overflow: 'hidden' },
   header: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '15px 18px', borderBottom: '1px solid var(--border)', flexShrink: 0 },
   headerLeft: { display: 'flex', alignItems: 'center', gap: 9 },
   heading: { fontFamily: "'DM Mono', monospace", fontSize: 13, color: 'var(--text)', letterSpacing: '0.04em' },

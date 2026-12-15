@@ -1,6 +1,7 @@
 import { LayoutGrid, List, Focus, Download, Settings, CalendarDays, BarChart3 } from "lucide-react"
 import { ReactNode } from "react"
 import { exportJSON } from "../utils/exportData"
+import { useIsMobile } from "../utils/useMediaQuery"
 
 export type Page = "tasks" | "lists" | "calendar"
 
@@ -13,6 +14,25 @@ interface TopbarProps {
 }
 
 export default function Topbar({ page, setPage, onFocus, onSettings, onStats }: TopbarProps) {
+  const mobile = useIsMobile()
+
+  // On phones the page tabs live in the bottom bar, and export lives in Settings.
+  if (mobile) {
+    return (
+      <header style={{ ...styles.header, ...styles.headerMobile }}>
+        <span style={styles.logo}>
+          <img src="/favicon.svg" alt="" style={styles.logoImg} />
+          Iris
+        </span>
+        <div style={{ ...styles.actions, gap: 6 }}>
+          <ActionBtn onClick={onFocus} icon={<Focus size={18} />} label="Focus" accent iconOnly />
+          <ActionBtn onClick={onStats} icon={<BarChart3 size={18} />} label="Stats" iconOnly />
+          <ActionBtn onClick={onSettings} icon={<Settings size={18} />} label="Settings" iconOnly />
+        </div>
+      </header>
+    )
+  }
+
   return (
     <header style={styles.header}>
       <span style={styles.logo}>
@@ -99,20 +119,25 @@ interface ActionBtnProps {
   icon: ReactNode
   label: string
   accent?: boolean
+  /** Show only the icon (the label becomes the accessible name). */
+  iconOnly?: boolean
 }
 
-function ActionBtn({ onClick, icon, label, accent }: ActionBtnProps) {
+function ActionBtn({ onClick, icon, label, accent, iconOnly }: ActionBtnProps) {
   return (
     <button
       onClick={onClick}
+      aria-label={iconOnly ? label : undefined}
+      title={iconOnly ? label : undefined}
       style={{
         ...styles.action,
+        ...(iconOnly ? styles.actionIconOnly : {}),
         background: accent ? "var(--jade-glow)" : "none",
         border: accent ? "1px solid var(--jade)" : "1px solid var(--border)",
         color: accent ? "var(--jade)" : "var(--muted)",
       }}
     >
-      {icon} {label}
+      {icon} {iconOnly ? null : label}
     </button>
   )
 }
@@ -129,6 +154,17 @@ const styles = {
     position: "sticky" as const,
     top: 0,
     zIndex: 10,
+  },
+  headerMobile: {
+    padding: "env(safe-area-inset-top, 0px) 12px 0",
+    height: "calc(52px + env(safe-area-inset-top, 0px))",
+    flexShrink: 0,
+  },
+  actionIconOnly: {
+    width: 40,
+    height: 40,
+    padding: 0,
+    justifyContent: "center" as const,
   },
   logo: {
     display: "flex" as const,
