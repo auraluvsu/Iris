@@ -913,7 +913,8 @@ const s: Record<string, CSSProperties> = {
     gap: 12,
   },
   iconBarBtnMobile: { width: 44, height: 44, padding: 0, justifyContent: "center" },
-  boardMobile: { display: "flex", flexDirection: "column", flex: 1, minHeight: 0 },
+  // minHeight: when the filter panel is open the page scrolls rather than crushing the list.
+  boardMobile: { display: "flex", flexDirection: "column", flex: 1, minHeight: 280 },
   stageTabs: { display: "flex", borderBottom: "1px solid var(--border)" },
   stageTab: {
     flex: 1,
