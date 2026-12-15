@@ -30,6 +30,8 @@ import { insertAt } from "../utils/list";
 import { collectTags } from "../utils/tags";
 import TagChip from "../components/TagChip";
 import UndoToast from "../components/UndoToast";
+import FilterBar from "../components/FilterBar";
+import { EMPTY_FILTERS, filterCards, type CardFilters } from "../utils/filterCards";
 import type { Card, CardStage } from "../types";
 import { SyntheticListenerMap } from "@dnd-kit/core/dist/hooks/utilities";
 
@@ -91,6 +93,7 @@ export default function TasksPage() {
   const [showArchive, setShowArchive] = useState(false);
   const [activeCard, setActiveCard] = useState<Card | null>(null);
   const [doneFlash, setDoneFlash] = useState<string | null>(null);
+  const [filters, setFilters] = useState<CardFilters>(EMPTY_FILTERS);
   const [undoState, setUndoState] = useState<UndoState | null>(null);
   const prevStageRef = useRef<PrevStageRef>({});
   // Undo runs later, so it reads the latest lists through refs instead of a stale closure.
@@ -181,13 +184,16 @@ export default function TasksPage() {
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
   );
 
+  const visibleCards = useMemo(() => filterCards(cards, filters), [cards, filters]);
+  const allTags = useMemo(() => collectTags(cards), [cards]);
+
   const cardsByStage = useMemo(() => {
     const m: Record<string, Card[]> = {};
     STAGES.forEach((s) => {
-      m[s] = cards.filter((c) => c.stage === s);
+      m[s] = visibleCards.filter((c) => c.stage === s);
     });
     return m;
-  }, [cards]);
+  }, [visibleCards]);
 
   const handleDragStart = ({ active }: DragStartEvent): void => {
     const card = cards.find((c) => c.id === active.id);
@@ -274,6 +280,14 @@ export default function TasksPage() {
         </div>
       </div>
 
+      <FilterBar
+        filters={filters}
+        onChange={setFilters}
+        tags={allTags}
+        matchCount={visibleCards.length}
+        totalCount={cards.length}
+      />
+
       <div style={s.legend}>
         {Object.entries(STATUS_META).map(([k, v]) => (
           <div key={k} style={s.legendItem}>
@@ -349,7 +363,7 @@ export default function TasksPage() {
           onSave={saveCard}
           onClose={() => setModal(null)}
           onArchive={archiveCard}
-          tagSuggestions={collectTags(cards)}
+          tagSuggestions={allTags}
         />
       )}
       {undoState && (

@@ -25,3 +25,17 @@ test('undo brings back an archived card', async ({ page }) => {
   await page.getByRole('button', { name: 'Undo' }).click()
   await expect(page.getByText('Undo me', { exact: true })).toBeVisible()
 })
+
+test('search narrows the board', async ({ page }) => {
+  await page.goto('/')
+  for (const title of ['Alpha task', 'Beta task']) {
+    await page.getByRole('button', { name: /new card/i }).click()
+    await page.getByPlaceholder('Card title').fill(title)
+    await page.locator('.modal-enter').getByRole('button', { name: 'Add card' }).click()
+  }
+  await page.getByLabel('Search cards').fill('alpha')
+  await expect(page.getByText('Alpha task', { exact: true })).toBeVisible()
+  await expect(page.getByText('Beta task', { exact: true })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Clear' }).click()
+  await expect(page.getByText('Beta task', { exact: true })).toBeVisible()
+})
