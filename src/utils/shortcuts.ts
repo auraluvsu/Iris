@@ -47,3 +47,19 @@ export function shortcutAction(e: KeyInfo): ShortcutAction | null {
   const key = e.key.length === 1 ? e.key.toLowerCase() : e.key
   return SHORTCUTS.find((s) => s.keys.includes(key))?.action ?? null
 }
+
+/** Adapts a DOM keyboard event to the shape `shortcutAction` expects. */
+export function keyInfo(e: KeyboardEvent): KeyInfo {
+  return {
+    key: e.key,
+    ctrlKey: e.ctrlKey,
+    metaKey: e.metaKey,
+    altKey: e.altKey,
+    target: e.target as KeyInfo['target'],
+  }
+}
+
+/** True when a modal dialog is open, so page-level shortcuts should stand down. */
+export function isOverlayOpen(doc: Document = document): boolean {
+  return doc.querySelector('[aria-modal="true"], .modal-enter') !== null
+}

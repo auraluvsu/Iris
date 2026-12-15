@@ -1,4 +1,4 @@
-import { useState, useMemo, useRef, useEffect, CSSProperties } from "react";
+import { useState, useMemo, useRef, useEffect, CSSProperties, RefObject } from "react";
 import {
   DndContext,
   DragOverlay,
@@ -30,6 +30,7 @@ import { insertAt } from "../utils/list";
 import { moveToStage } from "../utils/recurrence";
 import { upsertCard } from "../utils/cardOps";
 import { collectTags } from "../utils/tags";
+import { isOverlayOpen, keyInfo, shortcutAction } from "../utils/shortcuts";
 import TagChip from "../components/TagChip";
 import UndoToast from "../components/UndoToast";
 import FilterBar from "../components/FilterBar";
@@ -84,7 +85,12 @@ const STAGE_META: Record<string, StageMeta> = {
 
 const STAGES = ["todo", "inprogress", "done"] as const;
 
-export default function TasksPage() {
+interface TasksPageProps {
+  /** Lets the app-level "s" shortcut focus the search box. */
+  searchRef?: RefObject<HTMLInputElement | null>;
+}
+
+export default function TasksPage({ searchRef }: TasksPageProps) {
   const [cards, setCards] = useState<Card[]>(() => load("cards", [], isCardArray));
   const [archived, setArchived] = useState<Card[]>(() => load("archived", [], isCardArray));
   const [modal, setModal] = useState<ModalState | null>(null);
@@ -165,17 +171,15 @@ export default function TasksPage() {
 
   useEffect(() => {
     const handler = (e: KeyboardEvent): void => {
-      if (modal !== null) return;
-      if (["INPUT", "TEXTAREA"].includes((e.target as HTMLElement).tagName))
-        return;
-      if (e.key === "/") {
+      if (modal !== null || showBdrop || showArchive || isOverlayOpen()) return;
+      if (shortcutAction(keyInfo(e)) === "new-card") {
         e.preventDefault();
         setModal({});
       }
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
-  }, [modal]);
+  }, [modal, showBdrop, showArchive]);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
@@ -281,6 +285,7 @@ export default function TasksPage() {
         tags={allTags}
         matchCount={visibleCards.length}
         totalCount={cards.length}
+        searchRef={searchRef}
       />
 
       <div style={s.legend}>
@@ -323,7 +328,7 @@ export default function TasksPage() {
             color: "var(--faint)",
           }}
         >
-          press / to quick-add
+          press / to quick-add · ? for shortcuts
         </div>
       </div>
 

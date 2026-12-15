@@ -94,3 +94,23 @@ test('theme choice applies and survives a reload', async ({ page }) => {
   await page.reload()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
 })
+
+test('keyboard shortcuts navigate and open dialogs', async ({ page }) => {
+  await page.goto('/')
+  await page.keyboard.press('2')
+  await expect(page.getByText('No lists yet. Create one.')).toBeVisible()
+  await page.keyboard.press('3')
+  await expect(page.getByRole('grid', { name: 'Cards by due date' })).toBeVisible()
+
+  await page.keyboard.press('?')
+  await expect(page.getByRole('dialog', { name: 'Keyboard shortcuts' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+
+  await page.keyboard.press('s')
+  await expect(page.getByLabel('Search cards')).toBeFocused()
+
+  // Typing in the search box must not trigger shortcuts.
+  await page.keyboard.type('f2')
+  await expect(page.getByLabel('Search cards')).toHaveValue('f2')
+})
