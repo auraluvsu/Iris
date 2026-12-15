@@ -1,4 +1,5 @@
 import { useEffect, useRef, CSSProperties } from "react";
+import { useIsMobile } from "../utils/useMediaQuery";
 
 interface UndoToastProps {
   message: string;
@@ -14,6 +15,7 @@ export default function UndoToast({
   onDismiss,
   duration = 6000,
 }: UndoToastProps) {
+  const mobile = useIsMobile();
   // Keep the latest callback in a ref so a parent re-render does not restart the timer.
   const dismissRef = useRef(onDismiss);
   useEffect(() => {
@@ -26,7 +28,7 @@ export default function UndoToast({
   }, [message, duration]);
 
   return (
-    <div role="status" aria-live="polite" style={s.toast}>
+    <div role="status" aria-live="polite" style={mobile ? { ...s.toast, ...s.toastMobile } : s.toast}>
       <span style={s.message}>{message}</span>
       <button
         style={s.undo}
@@ -58,6 +60,8 @@ const s: Record<string, CSSProperties> = {
     zIndex: 120,
     maxWidth: "90vw",
   },
+  // Clear of the bottom tab bar.
+  toastMobile: { bottom: "calc(72px + env(safe-area-inset-bottom, 0px))" },
   message: {
     fontSize: 13,
     color: "var(--text)",

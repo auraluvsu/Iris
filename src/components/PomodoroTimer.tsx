@@ -1,5 +1,6 @@
 import { CSSProperties, ReactNode } from "react";
 import { usePomodoro } from "../types.constants.ts";
+import { useIsMobile } from "../utils/useMediaQuery";
 import { Play, Pause, Square, Maximize2, Minimize2 } from "lucide-react";
 
 interface PomodoroInlineProps {
@@ -127,6 +128,7 @@ export function PomodoroInline({ cardId, cardTitle }: PomodoroInlineProps) {
 
 export function PomodoroFloating() {
   const pom = usePomodoro();
+  const mobile = useIsMobile();
   if (!pom.cardId || !pom.floating) return null;
 
   const progress =
@@ -135,7 +137,7 @@ export function PomodoroFloating() {
   const circ = 2 * Math.PI * 14;
 
   return (
-    <div style={f.wrap} className="float-enter">
+    <div style={mobile ? { ...f.wrap, ...f.wrapMobile } : f.wrap} className="float-enter">
       <svg width="36" height="36" viewBox="0 0 36 36" style={{ flexShrink: 0 }}>
         <circle
           cx="18"
@@ -319,6 +321,13 @@ const f: Record<string, CSSProperties> = {
     gap: 12,
     boxShadow: "0 8px 24px rgba(0,0,0,0.5)",
     minWidth: 220,
+  },
+  // Above the bottom tab bar and the new-card button.
+  wrapMobile: {
+    left: 12,
+    right: 12,
+    bottom: "calc(136px + env(safe-area-inset-bottom, 0px))",
+    minWidth: 0,
   },
   info: { flex: 1, display: "flex", flexDirection: "column", gap: 2 },
   time: { fontFamily: "'DM Mono', monospace", fontSize: 15, fontWeight: 500 },
