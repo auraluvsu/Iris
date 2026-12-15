@@ -8,7 +8,8 @@ describe("ActionSheet", () => {
     render(
       <ActionSheet
         title="Write docs"
-        actions={[{ label: "Archive", onSelect: vi.fn() }]}
+        actions={[{ id: "archive", label: "Archive" }]}
+        onSelect={vi.fn()}
         onClose={vi.fn()}
       />,
     );
@@ -21,10 +22,15 @@ describe("ActionSheet", () => {
     const onSelect = vi.fn();
     const onClose = vi.fn();
     render(
-      <ActionSheet title="T" actions={[{ label: "Delete", danger: true, onSelect }]} onClose={onClose} />,
+      <ActionSheet
+        title="T"
+        actions={[{ id: "delete", label: "Delete", danger: true }]}
+        onSelect={onSelect}
+        onClose={onClose}
+      />,
     );
     await userEvent.click(screen.getByRole("button", { name: "Delete" }));
-    expect(onSelect).toHaveBeenCalledTimes(1);
+    expect(onSelect).toHaveBeenCalledWith("delete");
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
@@ -32,7 +38,9 @@ describe("ActionSheet", () => {
     const onSelect = vi.fn();
     const onClose = vi.fn();
     const user = userEvent.setup();
-    render(<ActionSheet title="T" actions={[{ label: "Go", onSelect }]} onClose={onClose} />);
+    render(
+      <ActionSheet title="T" actions={[{ id: "go", label: "Go" }]} onSelect={onSelect} onClose={onClose} />,
+    );
     await user.click(screen.getByRole("button", { name: "Cancel" }));
     await user.keyboard("{Escape}");
     expect(onClose).toHaveBeenCalledTimes(2);

@@ -2,9 +2,10 @@ import { CSSProperties, ReactNode, useRef } from "react";
 import { useFocusTrap } from "../utils/useFocusTrap";
 
 export interface SheetAction {
+  /** Passed to `onSelect` when the action is chosen. */
+  id: string;
   label: string;
   icon?: ReactNode;
-  onSelect: () => void;
   /** Styles the action as destructive. */
   danger?: boolean;
 }
@@ -12,11 +13,12 @@ export interface SheetAction {
 interface ActionSheetProps {
   title: string;
   actions: SheetAction[];
+  onSelect: (id: string) => void;
   onClose: () => void;
 }
 
 /** A bottom sheet of actions. Each action runs, then the sheet closes. */
-export default function ActionSheet({ title, actions, onClose }: ActionSheetProps) {
+export default function ActionSheet({ title, actions, onSelect, onClose }: ActionSheetProps) {
   const ref = useRef<HTMLDivElement>(null);
   useFocusTrap(ref, onClose);
 
@@ -36,10 +38,10 @@ export default function ActionSheet({ title, actions, onClose }: ActionSheetProp
         <p style={s.title}>{title}</p>
         {actions.map((a) => (
           <button
-            key={a.label}
+            key={a.id}
             style={{ ...s.action, color: a.danger ? "var(--urgent)" : "var(--text)" }}
             onClick={() => {
-              a.onSelect();
+              onSelect(a.id);
               onClose();
             }}
           >
