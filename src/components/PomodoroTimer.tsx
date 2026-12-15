@@ -12,8 +12,7 @@ export function PomodoroInline({ cardId, cardTitle }: PomodoroInlineProps) {
   const isThis = pom.cardId === cardId;
   const sessions = pom.sessions[cardId] || 0;
   const progress = isThis
-    ? 1 -
-      pom.remaining / (pom.phase === "work" ? pom.WORK_SECS : pom.BREAK_SECS)
+    ? 1 - pom.remaining / pom.phaseTotal
     : 0;
 
   return (
@@ -48,7 +47,7 @@ export function PomodoroInline({ cardId, cardTitle }: PomodoroInlineProps) {
             />
           </svg>
           <span style={s.ringLabel}>
-            {isThis ? pom.fmt(pom.remaining) : "25:00"}
+            {isThis ? pom.fmt(pom.remaining) : pom.fmt(pom.WORK_SECS)}
           </span>
         </div>
 
@@ -130,7 +129,7 @@ export function PomodoroFloating() {
   if (!pom.cardId || !pom.floating) return null;
 
   const progress =
-    1 - pom.remaining / (pom.phase === "work" ? pom.WORK_SECS : pom.BREAK_SECS);
+    1 - pom.remaining / pom.phaseTotal;
   const accent = pom.phase === "break" ? "var(--pressing)" : "var(--jade)";
   const circ = 2 * Math.PI * 14;
 

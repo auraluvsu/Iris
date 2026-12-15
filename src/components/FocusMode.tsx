@@ -144,9 +144,7 @@ export default function FocusMode({
                   const due = getDueState(card.dueDate);
                   const isTimer = pom.cardId === card.id;
                   const progress = isTimer
-                    ? 1 -
-                      pom.remaining /
-                        (pom.phase === "work" ? pom.WORK_SECS : pom.BREAK_SECS)
+                    ? 1 - pom.remaining / pom.phaseTotal
                     : 0;
                   const circ = 2 * Math.PI * 10;
 

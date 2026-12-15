@@ -62,3 +62,61 @@ describe("PomodoroProvider persistence", () => {
     expect(second.result.current.sessions["card-1"]).toBe(1);
   });
 });
+
+describe("PomodoroProvider settings", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("uses custom work and break lengths", () => {
+    const { result } = renderHook(() => usePomodoro(), { wrapper });
+    act(() => result.current.updateSettings({ workMins: 1, breakMins: 2 }));
+    act(() => result.current.start("card-1", "Card"));
+    expect(result.current.remaining).toBe(60);
+    act(() => {
+      vi.advanceTimersByTime(60 * 1000);
+    });
+    expect(result.current.phase).toBe("break");
+    expect(result.current.remaining).toBe(120);
+    expect(result.current.phaseTotal).toBe(120);
+  });
+
+  it("takes a long break after every Nth session", () => {
+    const { result } = renderHook(() => usePomodoro(), { wrapper });
+    act(() =>
+      result.current.updateSettings({
+        workMins: 1,
+        breakMins: 1,
+        longBreakMins: 3,
+        longBreakEvery: 2,
+      }),
+    );
+    act(() => result.current.start("card-1", "Card"));
+    act(() => {
+      vi.advanceTimersByTime(60 * 1000); // work 1 done
+    });
+    expect(result.current.remaining).toBe(60); // short break
+    act(() => {
+      vi.advanceTimersByTime(2 * 60 * 1000); // break + work 2
+    });
+    expect(result.current.phase).toBe("break");
+    expect(result.current.remaining).toBe(180); // long break
+    expect(result.current.sessions["card-1"]).toBe(2);
+  });
+
+  it("keeps the length of a running phase when settings change", () => {
+    const { result } = renderHook(() => usePomodoro(), { wrapper });
+    act(() => result.current.start("card-1", "Card"));
+    act(() => result.current.updateSettings({ workMins: 10 }));
+    expect(result.current.remaining).toBe(25 * 60);
+  });
+
+  it("persists settings", () => {
+    const { result } = renderHook(() => usePomodoro(), { wrapper });
+    act(() => result.current.updateSettings({ workMins: 40 }));
+    expect(JSON.parse(localStorage.getItem("pomodoroSettings") ?? "{}").workMins).toBe(40);
+  });
+});

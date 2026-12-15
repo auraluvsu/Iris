@@ -1,9 +1,15 @@
 import { useState, useEffect, useRef, useCallback, ReactNode } from "react";
 import { Ctx } from "../types.constants";
-import { loadSessions, saveSessions, type Sessions } from "./pomodoroSettings";
-
-const WORK_SECS = 25 * 60;
-const BREAK_SECS = 5 * 60;
+import {
+  breakSecsAfter,
+  loadSessions,
+  loadSettings,
+  normalizeSettings,
+  saveSessions,
+  saveSettings,
+  type PomodoroSettings,
+  type Sessions,
+} from "./pomodoroSettings";
 
 export interface PomodoroContextType {
   cardId: string | null;
@@ -13,6 +19,10 @@ export interface PomodoroContextType {
   running: boolean;
   sessions: Sessions;
   floating: boolean;
+  settings: PomodoroSettings;
+  /** Length in seconds of the current phase, for progress rings. */
+  phaseTotal: number;
+  updateSettings: (next: Partial<PomodoroSettings>) => void;
   start: (id: string, title: string) => void;
   pause: () => void;
   resume: () => void;
@@ -28,7 +38,9 @@ export function PomodoroProvider({ children }: { children: ReactNode }) {
   const [cardId, setCardId] = useState<string | null>(null);
   const [cardTitle, setCardTitle] = useState("");
   const [phase, setPhase] = useState<"work" | "break">("work");
-  const [remaining, setRemaining] = useState(WORK_SECS);
+  const [settings, setSettings] = useState<PomodoroSettings>(loadSettings);
+  const [remaining, setRemaining] = useState(() => loadSettings().workMins * 60);
+  const [phaseTotal, setPhaseTotal] = useState(remaining);
   const [running, setRunning] = useState(false);
   const [sessions, setSessions] = useState<Sessions>(loadSessions);
   const [floating, setFloating] = useState(false);
@@ -38,7 +50,13 @@ export function PomodoroProvider({ children }: { children: ReactNode }) {
   // depends on state updaters (which React may run more than once under StrictMode).
   const cardIdRef = useRef<string | null>(null);
   const phaseRef = useRef<"work" | "break">("work");
-  const remainingRef = useRef(WORK_SECS);
+  const remainingRef = useRef(remaining);
+  const totalRef = useRef(remaining);
+  const settingsRef = useRef(settings);
+  const streakRef = useRef(0);
+
+  const workSecs = settings.workMins * 60;
+  const breakSecs = settings.breakMins * 60;
 
   const tick = useCallback((): void => {
     if (remainingRef.current > 1) {
@@ -46,14 +64,18 @@ export function PomodoroProvider({ children }: { children: ReactNode }) {
     } else if (phaseRef.current === "work") {
       const id = cardIdRef.current;
       if (id) setSessions((s) => ({ ...s, [id]: (s[id] || 0) + 1 }));
+      streakRef.current += 1;
       phaseRef.current = "break";
-      remainingRef.current = BREAK_SECS;
+      totalRef.current = breakSecsAfter(streakRef.current, settingsRef.current);
+      remainingRef.current = totalRef.current;
     } else {
       phaseRef.current = "work";
-      remainingRef.current = WORK_SECS;
+      totalRef.current = settingsRef.current.workMins * 60;
+      remainingRef.current = totalRef.current;
     }
     setPhase(phaseRef.current);
     setRemaining(remainingRef.current);
+    setPhaseTotal(totalRef.current);
   }, []);
 
   useEffect(() => {
@@ -72,11 +94,14 @@ export function PomodoroProvider({ children }: { children: ReactNode }) {
   const start = (id: string, title: string): void => {
     cardIdRef.current = id;
     phaseRef.current = "work";
-    remainingRef.current = WORK_SECS;
+    streakRef.current = 0;
+    totalRef.current = settingsRef.current.workMins * 60;
+    remainingRef.current = totalRef.current;
     setCardId(id);
     setCardTitle(title);
     setPhase("work");
-    setRemaining(WORK_SECS);
+    setRemaining(totalRef.current);
+    setPhaseTotal(totalRef.current);
     setRunning(true);
     setFloating(false);
   };
@@ -86,13 +111,29 @@ export function PomodoroProvider({ children }: { children: ReactNode }) {
   const stop = (): void => {
     cardIdRef.current = null;
     phaseRef.current = "work";
-    remainingRef.current = WORK_SECS;
+    streakRef.current = 0;
+    totalRef.current = settingsRef.current.workMins * 60;
+    remainingRef.current = totalRef.current;
     setRunning(false);
     setCardId(null);
     setCardTitle("");
     setPhase("work");
-    setRemaining(WORK_SECS);
+    setRemaining(totalRef.current);
+    setPhaseTotal(totalRef.current);
     setFloating(false);
+  };
+  const updateSettings = (patch: Partial<PomodoroSettings>): void => {
+    const next = normalizeSettings({ ...settingsRef.current, ...patch });
+    settingsRef.current = next;
+    setSettings(next);
+    saveSettings(next);
+    // A running phase keeps its length. Only an idle timer follows the new setting.
+    if (!cardIdRef.current) {
+      totalRef.current = next.workMins * 60;
+      remainingRef.current = totalRef.current;
+      setRemaining(totalRef.current);
+      setPhaseTotal(totalRef.current);
+    }
   };
   const detach = (): void => setFloating(true);
   const attach = (): void => setFloating(false);
@@ -108,6 +149,9 @@ export function PomodoroProvider({ children }: { children: ReactNode }) {
     running,
     sessions,
     floating,
+    settings,
+    phaseTotal,
+    updateSettings,
     start,
     pause,
     resume,
@@ -115,8 +159,8 @@ export function PomodoroProvider({ children }: { children: ReactNode }) {
     detach,
     attach,
     fmt,
-    WORK_SECS,
-    BREAK_SECS,
+    WORK_SECS: workSecs,
+    BREAK_SECS: breakSecs,
   };
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
