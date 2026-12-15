@@ -1,5 +1,6 @@
 export type CardStatus = 'urgent' | 'pressing' | 'lenient'
 export type CardStage = 'todo' | 'inprogress' | 'done'
+export type Recurrence = 'daily' | 'weekly' | 'monthly'
 
 export interface Subcard {
   id: string
@@ -23,6 +24,8 @@ export interface Card {
   links: LinkItem[]
   dueDate: string
   tags?: string[]
+  /** When set, completing the card creates the next occurrence. */
+  repeat?: Recurrence
   archivedAt?: string
 }
 
