@@ -1,8 +1,20 @@
 // Single entry point for localStorage. Reads never throw: a missing key, bad JSON,
 // or a value that fails validation all return the fallback.
 
+// Bump SCHEMA_VERSION only for a breaking change to a stored shape, and add the matching
+// entry to MIGRATIONS in the same commit. Exports (exportData.ts) and the "newer version"
+// check on import (importData.ts) read this constant too.
 export const SCHEMA_VERSION = 1
 const VERSION_KEY = 'schemaVersion'
+
+/** Upgrades stored data by one version. Reads and writes through load() and save(). */
+export type Migration = () => void
+
+/**
+ * Migrations keyed by the version they upgrade FROM: MIGRATIONS[1] turns version 1 data
+ * into version 2 data. There are none yet. Version 0 (never stamped) is the same shape as 1.
+ */
+export const MIGRATIONS: Record<number, Migration> = {}
 
 type Validator<T> = (value: unknown) => value is T
 
@@ -46,7 +58,27 @@ export function getSchemaVersion(): number {
   return load<number>(VERSION_KEY, 0, (v): v is number => typeof v === 'number')
 }
 
-/** Stamps the current schema version. Call once at startup. */
+/**
+ * Upgrades stored data to `target`, one version at a time, stamping after each step so a
+ * failed migration is retried from where it stopped. Data written by a newer app is left
+ * untouched and is not re-stamped, so going back and forth never downgrades it.
+ */
+export function runMigrations(migrations: Record<number, Migration> = MIGRATIONS, target = SCHEMA_VERSION): void {
+  let version = getSchemaVersion()
+  if (version > target) return
+  while (version < target) {
+    try {
+      migrations[version]?.()
+    } catch (error) {
+      console.error(`Iris: migration from schema version ${version} failed`, error)
+      return
+    }
+    version += 1
+    save(VERSION_KEY, version)
+  }
+}
+
+/** Runs any pending migrations and stamps the current schema version. Call once at startup. */
 export function ensureSchemaVersion(): void {
-  if (getSchemaVersion() !== SCHEMA_VERSION) save(VERSION_KEY, SCHEMA_VERSION)
+  runMigrations()
 }

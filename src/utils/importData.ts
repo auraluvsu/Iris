@@ -1,5 +1,5 @@
 import type { Card, CardStage, CardStatus, ListType, Recurrence, TaskList } from '../types'
-import { load, save, isCardArray, isArray } from './storage'
+import { load, save, isCardArray, isArray, SCHEMA_VERSION } from './storage'
 import { normalizeTag } from './tags'
 import { normalizeSettings, loadSessions, saveSessions, saveSettings } from './pomodoroSettings'
 import type { PomodoroSettings, Sessions } from './pomodoroSettings'
@@ -83,7 +83,8 @@ export function parseImport(text: string): ParseResult {
     return { ok: false, error: 'That file is not valid JSON.' }
   }
   if (!isObj(data)) return { ok: false, error: 'That file is not an Iris export.' }
-  if (typeof data.version === 'number' && data.version > 1) {
+  // An older export needs no upgrade step here: every field is sanitized below.
+  if (typeof data.version === 'number' && data.version > SCHEMA_VERSION) {
     return { ok: false, error: 'This export is from a newer version of Iris.' }
   }
   if (!('cards' in data) && !('lists' in data) && !('archived' in data)) {
