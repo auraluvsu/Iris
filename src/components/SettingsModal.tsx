@@ -230,6 +230,10 @@ interface NumberFieldProps {
 }
 
 function NumberField({ id, label, value, min, max, onChange }: NumberFieldProps) {
+  // While typing, show exactly what the user typed (even an empty box). Settle on the
+  // stored, clamped value when the field loses focus.
+  const [draft, setDraft] = useState<string | null>(null);
+
   return (
     <div style={s.row}>
       <label htmlFor={id} style={s.label}>
@@ -240,12 +244,14 @@ function NumberField({ id, label, value, min, max, onChange }: NumberFieldProps)
         type="number"
         min={min}
         max={max}
-        value={value}
+        value={draft ?? String(value)}
         style={s.number}
         onChange={(e) => {
+          setDraft(e.target.value);
           const n = parseInt(e.target.value, 10);
           if (!Number.isNaN(n)) onChange(n);
         }}
+        onBlur={() => setDraft(null)}
       />
     </div>
   );
