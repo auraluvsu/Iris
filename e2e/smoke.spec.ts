@@ -70,3 +70,18 @@ test('a list item can become a card', async ({ page }) => {
   await page.getByRole('button', { name: 'Cards' }).click()
   await expect(page.getByText('Post letter', { exact: true })).toBeVisible()
 })
+
+test('a card with a due date shows on the calendar and can be reopened', async ({ page }) => {
+  await page.goto('/')
+  const now = new Date()
+  const due = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-15`
+
+  await page.getByRole('button', { name: /new card/i }).click()
+  await page.getByPlaceholder('Card title').fill('Dated card')
+  await page.locator('input[type="date"]').fill(due)
+  await page.locator('.modal-enter').getByRole('button', { name: 'Add card' }).click()
+
+  await page.getByRole('button', { name: 'Calendar' }).click()
+  await page.getByRole('button', { name: 'Dated card' }).click()
+  await expect(page.getByPlaceholder('Card title')).toHaveValue('Dated card')
+})

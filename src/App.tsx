@@ -1,8 +1,9 @@
 import { useState, useEffect } from "react";
 import "./index.css";
-import Topbar from "./components/Topbar";
+import Topbar, { type Page } from "./components/Topbar";
 import TasksPage from "./pages/TasksPage";
 import ListsPage from "./pages/ListsPage";
+import CalendarPage from "./pages/CalendarPage";
 import FocusMode from "./components/FocusMode";
 import SettingsModal from "./components/SettingsModal";
 import { PomodoroFloating } from "./components/PomodoroTimer";
@@ -12,7 +13,7 @@ import { moveToStage } from "./utils/recurrence";
 import type { Card } from "./types";
 
 function Dashboard() {
-  const [page, setPage] = useState<"tasks" | "lists">("tasks");
+  const [page, setPage] = useState<Page>("tasks");
   const [focusOpen, setFocusOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [visible, setVisible] = useState(false);
@@ -47,7 +48,9 @@ function Dashboard() {
         onFocus={() => setFocusOpen(true)}
         onSettings={() => setSettingsOpen(true)}
       />
-      {page === "tasks" ? <TasksPage key={reloadKey} /> : <ListsPage />}
+      {page === "tasks" && <TasksPage key={reloadKey} />}
+      {page === "lists" && <ListsPage />}
+      {page === "calendar" && <CalendarPage key={reloadKey} />}
       <PomodoroFloating />
       {settingsOpen && <SettingsModal onClose={() => setSettingsOpen(false)} />}
       {focusOpen && (

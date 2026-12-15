@@ -1,10 +1,12 @@
-import { LayoutGrid, List, Focus, Download, Settings } from "lucide-react"
+import { LayoutGrid, List, Focus, Download, Settings, CalendarDays } from "lucide-react"
 import { ReactNode } from "react"
 import { exportJSON } from "../utils/exportData"
 
+export type Page = "tasks" | "lists" | "calendar"
+
 interface TopbarProps {
-  page: 'tasks' | 'lists'
-  setPage: (page: 'tasks' | 'lists') => void
+  page: Page
+  setPage: (page: Page) => void
   onFocus: () => void
   onSettings: () => void
 }
@@ -30,6 +32,13 @@ export default function Topbar({ page, setPage, onFocus, onSettings }: TopbarPro
           icon={<List size={14} />}
         >
           Lists
+        </TabBtn>
+        <TabBtn
+          active={page === "calendar"}
+          onClick={() => setPage("calendar")}
+          icon={<CalendarDays size={14} />}
+        >
+          Calendar
         </TabBtn>
       </nav>
       <div style={styles.actions}>
