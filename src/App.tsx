@@ -8,6 +8,8 @@ import FocusMode from "./components/FocusMode";
 import SettingsModal from "./components/SettingsModal";
 import StatsPanel from "./components/StatsPanel";
 import ShortcutsHelp from "./components/ShortcutsHelp";
+import BottomNav from "./components/BottomNav";
+import { useIsMobile } from "./utils/useMediaQuery";
 import { isOverlayOpen, keyInfo, shortcutAction } from "./utils/shortcuts";
 import { usePomodoro } from "./types.constants";
 import { PomodoroFloating } from "./components/PomodoroTimer";
@@ -24,6 +26,7 @@ function Dashboard() {
   const [helpOpen, setHelpOpen] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
   const pom = usePomodoro();
+  const mobile = useIsMobile();
   const [visible, setVisible] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
 
@@ -99,6 +102,7 @@ function Dashboard() {
       {page === "tasks" && <TasksPage key={reloadKey} searchRef={searchRef} />}
       {page === "lists" && <ListsPage />}
       {page === "calendar" && <CalendarPage key={reloadKey} />}
+      {mobile && <BottomNav page={page} setPage={setPage} />}
       <PomodoroFloating />
       {helpOpen && <ShortcutsHelp onClose={() => setHelpOpen(false)} />}
       {statsOpen && <StatsPanel onClose={() => setStatsOpen(false)} />}
