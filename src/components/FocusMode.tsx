@@ -597,7 +597,7 @@ const s: Record<string, CSSProperties> = {
   closeDoneBtn: {
     marginTop: 8,
     background: "var(--jade)",
-    color: "#0D1A13",
+    color: "var(--on-jade)",
     border: "none",
     borderRadius: "var(--radius)",
     padding: "10px 24px",

@@ -19,7 +19,8 @@ export default function TagChip({ tag, children, style }: TagChipProps) {
         borderRadius: 10,
         border: `1px solid color-mix(in srgb, ${color} 45%, transparent)`,
         background: `color-mix(in srgb, ${color} 14%, transparent)`,
-        color,
+        // Blend with the text color so tags stay readable in both themes.
+        color: `color-mix(in srgb, ${color} 65%, var(--text))`,
         fontFamily: "'DM Mono', monospace",
         fontSize: 10,
         ...style,

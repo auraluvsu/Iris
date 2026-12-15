@@ -421,7 +421,7 @@ function CheckBoxComponent({ done, onToggle }: CheckBoxComponentProps) {
         borderColor: done ? "var(--jade)" : "var(--faint)",
       }}
     >
-      {done && <Check size={10} color="#0D1A13" strokeWidth={3} />}
+      {done && <Check size={10} color="var(--on-jade)" strokeWidth={3} />}
     </button>
   );
 }
@@ -494,7 +494,7 @@ const styles: Record<string, CSSProperties> = {
   saveBtn: {
     flex: 1,
     background: "var(--jade)",
-    color: "#0D1A13",
+    color: "var(--on-jade)",
     border: "none",
     borderRadius: "var(--radius)",
     padding: "7px",

@@ -284,7 +284,7 @@ export default function CardModal({
                 value={dueDate}
                 onChange={(e) => setDueDate(e.target.value)}
                 style={
-                  { ...s.input, flex: 1, colorScheme: "dark" } as CSSProperties
+                  { ...s.input, flex: 1 } as CSSProperties
                 }
               />
               {dueDate && (
@@ -349,7 +349,7 @@ export default function CardModal({
                     {sub.done && (
                       <span
                         style={{
-                          color: "#0D1A13",
+                          color: "var(--on-jade)",
                           fontSize: 10,
                           fontWeight: 700,
                         }}
@@ -698,7 +698,7 @@ const s: Record<string, CSSProperties> = {
   },
   saveBtn: {
     background: "var(--jade)",
-    color: "#0D1A13",
+    color: "var(--on-jade)",
     border: "none",
     borderRadius: "var(--radius)",
     padding: "7px 17px",
