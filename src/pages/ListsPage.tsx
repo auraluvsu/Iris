@@ -1,4 +1,5 @@
 import { useState, ReactNode, CSSProperties } from "react";
+import { load, save, isArray } from "../utils/storage";
 import {
   Plus,
   Trash2,
@@ -34,13 +35,9 @@ const TYPE_META: Record<string, TypeMetaItem> = {
 };
 
 export default function ListsPage() {
-  const [lists, setLists] = useState<TaskList[]>(() => {
-    try {
-      return JSON.parse(localStorage.getItem("lists") || "") || [];
-    } catch {
-      return [];
-    }
-  });
+  const [lists, setLists] = useState<TaskList[]>(() =>
+    load<TaskList[]>("lists", [], isArray as (v: unknown) => v is TaskList[]),
+  );
   const [activeId, setActiveId] = useState(() => lists[0]?.id || "");
   const [newListName, setNewListName] = useState("");
   const [newListType, setNewListType] = useState<
@@ -51,7 +48,7 @@ export default function ListsPage() {
 
   const persist = (updated: TaskList[]): void => {
     setLists(updated);
-    localStorage.setItem("lists", JSON.stringify(updated));
+    save("lists", updated);
   };
 
   const active = lists.find((l) => l.id === activeId);

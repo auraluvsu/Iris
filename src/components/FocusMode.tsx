@@ -8,6 +8,7 @@ import {
   ChevronDown,
 } from "lucide-react";
 import { getDueState, formatDue } from "../utils/dueDate";
+import { load, save, isArray } from "../utils/storage";
 import { usePomodoro } from "../types.constants.ts";
 import type { Card } from "../types";
 
@@ -39,14 +40,8 @@ export default function FocusMode({
 
   const todayKey = `focus-${new Date().toISOString().slice(0, 10)}`;
   const [selectedIds, setSelectedIds] = useState<string[]>(() => {
-    try {
-      const saved: string = JSON.parse(localStorage.getItem(todayKey) ?? "");
-      if (Array.isArray(saved))
-        return saved.filter((id) => cards.find((c) => c.id === id));
-    } catch {
-      throw new Error("Error with focus mode");
-    }
-    return [];
+    const saved = load<string[]>(todayKey, [], isArray as (v: unknown) => v is string[]);
+    return saved.filter((id) => cards.find((c) => c.id === id));
   });
   const [picking, setPicking] = useState(selectedIds.length === 0);
   const [completedIds, setCompleted] = useState<string[]>(() =>
@@ -62,7 +57,7 @@ export default function FocusMode({
   }, []);
 
   useEffect(() => {
-    localStorage.setItem(todayKey, JSON.stringify(selectedIds));
+    save(todayKey, selectedIds);
   }, [selectedIds, todayKey]);
 
   const focusCards = selectedIds

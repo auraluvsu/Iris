@@ -25,6 +25,7 @@ import BackdropLayers from "../components/BackdropLayers";
 import { BACKDROPS } from "../types.constants";
 import ArchiveDrawer from "../components/ArchiveDrawer";
 import { getDueState, formatDue } from "../utils/dueDate";
+import { load, save, isCardArray } from "../utils/storage";
 import type { Card, CardStage } from "../types";
 import { SyntheticListenerMap } from "@dnd-kit/core/dist/hooks/utilities";
 
@@ -69,17 +70,9 @@ const STAGE_META: Record<string, StageMeta> = {
 
 const STAGES = ["todo", "inprogress", "done"] as const;
 
-function load<T>(key: string, fallback: T): T {
-  try {
-    return JSON.parse(localStorage.getItem(key) ?? "") ?? fallback;
-  } catch {
-    return fallback;
-  }
-}
-
 export default function TasksPage() {
-  const [cards, setCards] = useState<Card[]>(() => load("cards", []));
-  const [archived, setArchived] = useState<Card[]>(() => load("archived", []));
+  const [cards, setCards] = useState<Card[]>(() => load("cards", [], isCardArray));
+  const [archived, setArchived] = useState<Card[]>(() => load("archived", [], isCardArray));
   const [modal, setModal] = useState<ModalState | null>(null);
   const [backdropId, setBackdropId] = useState(() =>
     load("backdropId", "default"),
@@ -92,15 +85,15 @@ export default function TasksPage() {
 
   const persist = (updated: Card[]): void => {
     setCards(updated);
-    localStorage.setItem("cards", JSON.stringify(updated));
+    save("cards", updated);
   };
   const persistAr = (updated: Card[]): void => {
     setArchived(updated);
-    localStorage.setItem("archived", JSON.stringify(updated));
+    save("archived", updated);
   };
   const persistBd = (id: string): void => {
     setBackdropId(id);
-    localStorage.setItem("backdropId", JSON.stringify(id));
+    save("backdropId", id);
   };
 
   const saveCard = (card: Card): void => {

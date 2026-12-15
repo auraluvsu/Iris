@@ -1,4 +1,5 @@
 import type { Card } from '../types'
+import { load, isCardArray, isArray } from './storage'
 
 interface ExportPayload {
   exportedAt: string
@@ -12,9 +13,9 @@ interface ExportPayload {
  * Collects all app data from localStorage and triggers a JSON download.
  */
 export function exportJSON(): void {
-  const cards = safeLoad<Card[]>('cards', [])
-  const archived = safeLoad<Card[]>('archived', [])
-  const lists = safeLoad<unknown[]>('lists', [])
+  const cards = load<Card[]>('cards', [], isCardArray)
+  const archived = load<Card[]>('archived', [], isCardArray)
+  const lists = load<unknown[]>('lists', [], isArray)
 
   const payload: ExportPayload = {
     exportedAt: new Date().toISOString(),
@@ -31,10 +32,6 @@ export function exportJSON(): void {
   a.download = `dashboard-export-${formatDateStamp()}.json`
   a.click()
   URL.revokeObjectURL(url)
-}
-
-function safeLoad<T>(key: string, fallback: T): T {
-  try { return JSON.parse(localStorage.getItem(key) ?? '') ?? fallback } catch { return fallback }
 }
 
 function formatDateStamp(): string {

@@ -6,6 +6,7 @@ import ListsPage from "./pages/ListsPage";
 import FocusMode from "./components/FocusMode";
 import { PomodoroFloating } from "./components/PomodoroTimer";
 import { PomodoroProvider } from "./utils/pomodoroContext";
+import { load, save, isCardArray } from "./utils/storage";
 import type { Card } from "./types";
 
 function Dashboard() {
@@ -15,27 +16,15 @@ function Dashboard() {
   const [reloadKey, setReloadKey] = useState(0);
 
   const handleFocusDone = (cardId: string): void => {
-    try {
-      const cards = JSON.parse(localStorage.getItem("cards") ?? "") as
-        | Card[]
-        | [];
-      const updated = cards.map((c) =>
-        c.id === cardId ? { ...c, stage: "done" as const } : c,
-      );
-      localStorage.setItem("cards", JSON.stringify(updated));
-      setReloadKey((k) => k + 1);
-    } catch {
-      throw new Error("Error handling focus done");
-    }
+    const cards = load<Card[]>("cards", [], isCardArray);
+    const updated = cards.map((c) =>
+      c.id === cardId ? { ...c, stage: "done" as const } : c,
+    );
+    save("cards", updated);
+    setReloadKey((k) => k + 1);
   };
 
-  const getLiveCards = (): Card[] => {
-    try {
-      return JSON.parse(localStorage.getItem("cards") ?? "");
-    } catch {
-      return [];
-    }
-  };
+  const getLiveCards = (): Card[] => load<Card[]>("cards", [], isCardArray);
 
   useEffect(() => {
     requestAnimationFrame(() => setTimeout(() => setVisible(true), 30));
