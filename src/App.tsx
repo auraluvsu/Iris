@@ -8,6 +8,7 @@ import SettingsModal from "./components/SettingsModal";
 import { PomodoroFloating } from "./components/PomodoroTimer";
 import { PomodoroProvider } from "./utils/pomodoroContext";
 import { load, save, isCardArray } from "./utils/storage";
+import { moveToStage } from "./utils/recurrence";
 import type { Card } from "./types";
 
 function Dashboard() {
@@ -19,10 +20,7 @@ function Dashboard() {
 
   const handleFocusDone = (cardId: string): void => {
     const cards = load<Card[]>("cards", [], isCardArray);
-    const updated = cards.map((c) =>
-      c.id === cardId ? { ...c, stage: "done" as const } : c,
-    );
-    save("cards", updated);
+    save("cards", moveToStage(cards, cardId, "done"));
     setReloadKey((k) => k + 1);
   };
 

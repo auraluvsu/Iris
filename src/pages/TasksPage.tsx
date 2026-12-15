@@ -18,7 +18,7 @@ import {
   arrayMove,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { Plus, Trash2, Link, Layers, Palette, Archive } from "lucide-react";
+import { Plus, Trash2, Link, Layers, Palette, Archive, Repeat } from "lucide-react";
 import CardModal from "../components/CardModal";
 import BackdropPicker from "../components/BackdropPicker";
 import BackdropLayers from "../components/BackdropLayers";
@@ -27,6 +27,7 @@ import ArchiveDrawer from "../components/ArchiveDrawer";
 import { getDueState, formatDue } from "../utils/dueDate";
 import { load, save, isCardArray } from "../utils/storage";
 import { insertAt } from "../utils/list";
+import { moveToStage } from "../utils/recurrence";
 import { collectTags } from "../utils/tags";
 import TagChip from "../components/TagChip";
 import UndoToast from "../components/UndoToast";
@@ -119,11 +120,16 @@ export default function TasksPage() {
 
   const saveCard = (card: Card): void => {
     const exists = cards.find((c) => c.id === card.id);
-    persist(
-      exists
-        ? cards.map((c) => (c.id === card.id ? card : c))
-        : [...cards, card],
+    if (!exists) {
+      persist([...cards, card]);
+      return;
+    }
+    // Keep the old stage while replacing the card, then move it so completing a
+    // recurring card from the modal creates its next occurrence too.
+    const replaced = cards.map((c) =>
+      c.id === card.id ? { ...card, stage: c.stage } : c,
     );
+    persist(moveToStage(replaced, card.id, card.stage));
   };
 
   const deleteCard = (id: string): void => {
@@ -215,9 +221,7 @@ export default function TasksPage() {
       ? overId
       : (cards.find((c) => c.id === overId)?.stage ?? card.stage);
 
-    let updated = cards.map((c) =>
-      c.id === activeId ? { ...c, stage: targetStage as CardStage } : c,
-    );
+    let updated = moveToStage(cards, activeId, targetStage as CardStage);
 
     if (!STAGES.includes(overId as CardStage)) {
       const stageCards = updated.filter((c) => c.stage === targetStage);
@@ -606,6 +610,13 @@ function CardChip({
           {(card.tags || []).map((t) => (
             <TagChip key={t} tag={t} />
           ))}
+        </div>
+      )}
+
+      {card.repeat && (
+        <div style={s.metaRow}>
+          <Repeat size={10} color="var(--muted)" />
+          <span style={s.metaText}>{card.repeat}</span>
         </div>
       )}
 

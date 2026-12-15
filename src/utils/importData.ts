@@ -1,4 +1,4 @@
-import type { Card, CardStage, CardStatus, ListType, TaskList } from '../types'
+import type { Card, CardStage, CardStatus, ListType, Recurrence, TaskList } from '../types'
 import { load, save, isCardArray, isArray } from './storage'
 import { normalizeTag } from './tags'
 import { normalizeSettings, loadSessions, saveSessions, saveSettings } from './pomodoroSettings'
@@ -17,6 +17,7 @@ export type ImportMode = 'merge' | 'replace'
 
 const STATUSES: CardStatus[] = ['urgent', 'pressing', 'lenient']
 const STAGES: CardStage[] = ['todo', 'inprogress', 'done']
+const REPEATS: Recurrence[] = ['daily', 'weekly', 'monthly']
 const LIST_TYPES: ListType[] = ['checkbox', 'bullet', 'numeric']
 
 const isObj = (v: unknown): v is Record<string, unknown> =>
@@ -48,6 +49,7 @@ function sanitizeCard(raw: unknown): Card | null {
   if (Array.isArray(raw.tags)) {
     card.tags = raw.tags.filter((t): t is string => typeof t === 'string').map(normalizeTag).filter(Boolean)
   }
+  if (REPEATS.includes(raw.repeat as Recurrence)) card.repeat = raw.repeat as Recurrence
   if (typeof raw.archivedAt === 'string') card.archivedAt = raw.archivedAt
   return card
 }

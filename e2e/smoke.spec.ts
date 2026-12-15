@@ -39,3 +39,18 @@ test('search narrows the board', async ({ page }) => {
   await page.getByRole('button', { name: 'Clear' }).click()
   await expect(page.getByText('Beta task', { exact: true })).toBeVisible()
 })
+
+test('completing a recurring card creates the next one', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: /new card/i }).click()
+  await page.getByPlaceholder('Card title').fill('Weekly chore')
+  await page.locator('.modal-enter').getByRole('button', { name: 'Weekly' }).click()
+  await page.locator('.modal-enter').getByRole('button', { name: 'Add card' }).click()
+
+  // Edit the card and set its stage to Done.
+  await page.getByText('Weekly chore', { exact: true }).click()
+  await page.locator('.modal-enter').getByRole('button', { name: 'Done', exact: true }).click()
+  await page.locator('.modal-enter').getByRole('button', { name: 'Save changes' }).click()
+
+  await expect(page.getByText('Weekly chore', { exact: true })).toHaveCount(2)
+})

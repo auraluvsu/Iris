@@ -12,7 +12,7 @@ import { getDueState } from "../utils/dueDate";
 import { addTag } from "../utils/tags";
 import TagChip from "./TagChip";
 import { PomodoroInline } from "./PomodoroTimer";
-import type { Card, CardStatus, CardStage, LinkItem, Subcard } from "../types";
+import type { Card, CardStatus, CardStage, LinkItem, Recurrence, Subcard } from "../types";
 
 interface StatusOption {
   value: "urgent" | "pressing" | "lenient";
@@ -60,6 +60,7 @@ export default function CardModal({
   const [dueDate, setDueDate] = useState(card?.dueDate || "");
   const [subcards, setSubcards] = useState<Subcard[]>(card?.subcards || []);
   const [links, setLinks] = useState<LinkItem[]>(card?.links || []);
+  const [repeat, setRepeat] = useState<Recurrence | undefined>(card?.repeat);
   const [tags, setTags] = useState<string[]>(card?.tags || []);
   const [newTag, setNewTag] = useState("");
   const [newSub, setNewSub] = useState("");
@@ -83,6 +84,7 @@ export default function CardModal({
       subcards,
       links,
       tags: addTag(tags, newTag),
+      repeat,
       id: card?.id || crypto.randomUUID(),
     });
     onClose();
@@ -295,6 +297,29 @@ export default function CardModal({
                   </button>
                 </>
               )}
+            </div>
+          </Field>
+
+          <Field label="Repeat">
+            <div style={s.pills}>
+              {([undefined, "daily", "weekly", "monthly"] as const).map((r) => (
+                <button
+                  key={r ?? "none"}
+                  aria-pressed={repeat === r}
+                  onClick={() => setRepeat(r)}
+                  style={{
+                    ...s.pill,
+                    borderColor: repeat === r ? "var(--jade)" : "var(--border)",
+                    color: repeat === r ? "var(--jade)" : "var(--muted)",
+                    background:
+                      repeat === r
+                        ? "color-mix(in srgb, var(--jade) 12%, transparent)"
+                        : "transparent",
+                  }}
+                >
+                  {r ? r[0].toUpperCase() + r.slice(1) : "Never"}
+                </button>
+              ))}
             </div>
           </Field>
 
