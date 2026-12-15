@@ -1,4 +1,5 @@
 import { useState, ReactNode, CSSProperties } from "react";
+import { useIsMobile } from "../utils/useMediaQuery";
 import { load, save, isArray, isCardArray } from "../utils/storage";
 import { itemToCard } from "../utils/listToCard";
 import UndoToast from "../components/UndoToast";
@@ -26,6 +27,7 @@ const TYPE_META: Record<string, TypeMetaItem> = {
 };
 
 export default function ListsPage() {
+  const mobile = useIsMobile();
   const [lists, setLists] = useState<TaskList[]>(() =>
     load<TaskList[]>("lists", [], isArray as (v: unknown) => v is TaskList[]),
   );
@@ -121,16 +123,17 @@ export default function ListsPage() {
   };
 
   return (
-    <div style={styles.page}>
-      <aside style={styles.sidebar}>
-        <div style={styles.sideHeader}>
+    <div style={{ ...styles.page, ...(mobile ? styles.pageMobile : {}) }}>
+      <aside style={{ ...styles.sidebar, ...(mobile ? styles.sidebarMobile : {}) }}>
+        <div style={{ ...styles.sideHeader, ...(mobile ? styles.sideHeaderMobile : {}) }}>
           <span style={styles.sideTitle}>Lists</span>
           <button
-            style={styles.iconBtn}
+            style={mobile ? { ...styles.iconBtn, ...styles.iconBtnMobile } : styles.iconBtn}
             onClick={() => setCreating(!creating)}
             title="New list"
+            aria-label="New list"
           >
-            <Plus size={14} />
+            <Plus size={mobile ? 18 : 14} />
           </button>
         </div>
 
@@ -179,7 +182,7 @@ export default function ListsPage() {
           </div>
         )}
 
-        <div style={styles.listItems}>
+        <div style={mobile ? styles.listItemsMobile : styles.listItems}>
           {lists.map((l) => (
             <div
               key={l.id}
@@ -197,13 +200,21 @@ export default function ListsPage() {
               }}
               style={{
                 ...styles.sideItem,
+                ...(mobile ? styles.sideItemMobile : {}),
                 background:
                   activeId === l.id ? "var(--jade-glow)" : "transparent",
                 color: activeId === l.id ? "var(--jade)" : "var(--text)",
-                borderLeft:
-                  activeId === l.id
-                    ? "2px solid var(--jade)"
-                    : "2px solid transparent",
+                ...(mobile
+                  ? {
+                      borderColor:
+                        activeId === l.id ? "var(--jade)" : "var(--border)",
+                    }
+                  : {
+                      borderLeft:
+                        activeId === l.id
+                          ? "2px solid var(--jade)"
+                          : "2px solid transparent",
+                    }),
               }}
             >
               <span style={styles.sideItemIcon}>{TYPE_META[l.type]?.icon}</span>
@@ -214,6 +225,8 @@ export default function ListsPage() {
                   ...styles.iconBtn,
                   opacity: 0,
                   ...(activeId === l.id ? { opacity: 1 } : {}),
+                  ...(mobile && activeId !== l.id ? { display: "none" } : {}),
+                  ...(mobile ? styles.iconBtnMobile : {}),
                 }}
                 className="del-btn"
                 aria-label={`Delete list ${l.name}`}
@@ -222,14 +235,14 @@ export default function ListsPage() {
                   deleteList(l.id);
                 }}
               >
-                <Trash2 size={11} />
+                <Trash2 size={mobile ? 16 : 11} />
               </button>
             </div>
           ))}
         </div>
       </aside>
 
-      <main style={styles.main}>
+      <main style={{ ...styles.main, ...(mobile ? styles.mainMobile : {}) }}>
         {active ? (
           <>
             <div style={styles.mainHeader}>
@@ -340,6 +353,7 @@ function ListItemComponent({
   const [editing, setEditing] = useState(false);
   const [val, setVal] = useState(item.text);
   const [hover, setHover] = useState(false);
+  const mobile = useIsMobile();
 
   const commit = (): void => {
     if (val.trim()) onRename(val.trim());
@@ -397,29 +411,33 @@ function ListItemComponent({
           {item.text}
         </span>
       )}
-      {hover && !editing && (
+      {(hover || mobile) && !editing && (
         <div style={styles.itemActions}>
           <button
-            style={styles.iconBtn}
+            style={mobile ? { ...styles.iconBtn, ...styles.iconBtnMobile } : styles.iconBtn}
             onClick={onCreateCard}
             title="Create card from item"
             aria-label="Create card from item"
           >
-            <SquarePlus size={11} />
+            <SquarePlus size={mobile ? 16 : 11} />
           </button>
           <button
-            style={styles.iconBtn}
+            style={mobile ? { ...styles.iconBtn, ...styles.iconBtnMobile } : styles.iconBtn}
             onClick={() => setEditing(true)}
             aria-label="Rename item"
           >
-            <Pencil size={11} />
+            <Pencil size={mobile ? 16 : 11} />
           </button>
           <button
-            style={{ ...styles.iconBtn, color: "var(--urgent)" }}
+            style={{
+              ...styles.iconBtn,
+              ...(mobile ? styles.iconBtnMobile : {}),
+              color: "var(--urgent)",
+            }}
             onClick={onDelete}
             aria-label="Delete item"
           >
-            <Trash2 size={11} />
+            <Trash2 size={mobile ? 16 : 11} />
           </button>
         </div>
       )}
@@ -449,6 +467,42 @@ function CheckBoxComponent({ done, onToggle }: CheckBoxComponentProps) {
 
 const styles: Record<string, CSSProperties> = {
   page: { display: "flex", flex: 1, minHeight: 0, overflow: "hidden" },
+  pageMobile: { flexDirection: "column" },
+  sidebarMobile: {
+    width: "100%",
+    borderRight: "none",
+    borderBottom: "1px solid var(--border)",
+    flexShrink: 0,
+  },
+  sideHeaderMobile: { padding: "6px 8px 6px 14px", borderBottom: "none" },
+  iconBtnMobile: {
+    width: 40,
+    height: 40,
+    justifyContent: "center",
+    padding: 0,
+    flexShrink: 0,
+  },
+  listItemsMobile: {
+    display: "flex",
+    gap: 8,
+    padding: "0 12px 12px",
+    overflowX: "auto",
+    overflowY: "hidden",
+    flexShrink: 0,
+  },
+  sideItemMobile: {
+    flexShrink: 0,
+    minHeight: 44,
+    padding: "0 6px 0 12px",
+    border: "1px solid var(--border)",
+    borderRadius: 22,
+    whiteSpace: "nowrap",
+  },
+  mainMobile: {
+    padding: "16px 12px calc(16px + env(safe-area-inset-bottom, 0px))",
+    gap: 14,
+    minHeight: 0,
+  },
   sidebar: {
     width: 220,
     flexShrink: 0,
