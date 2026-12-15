@@ -85,3 +85,12 @@ test('a card with a due date shows on the calendar and can be reopened', async (
   await page.getByRole('button', { name: 'Dated card' }).click()
   await expect(page.getByPlaceholder('Card title')).toHaveValue('Dated card')
 })
+
+test('theme choice applies and survives a reload', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Settings' }).click()
+  await page.getByRole('radio', { name: 'Light' }).click()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+  await page.reload()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+})

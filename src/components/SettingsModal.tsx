@@ -3,6 +3,7 @@ import { X, Download, Upload } from "lucide-react";
 import { usePomodoro } from "../types.constants";
 import { requestNotifyPermission } from "../utils/pomodoroAlerts";
 import { exportJSON } from "../utils/exportData";
+import { loadTheme, setTheme, type Theme } from "../utils/theme";
 import {
   applyImport,
   countBundle,
@@ -20,6 +21,7 @@ export default function SettingsModal({ onClose }: SettingsModalProps) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [pending, setPending] = useState<ImportBundle | null>(null);
   const [importError, setImportError] = useState("");
+  const [theme, setThemeState] = useState<Theme>(loadTheme);
 
   const chooseFile = async (file: File | undefined): Promise<void> => {
     setImportError("");
@@ -78,6 +80,29 @@ export default function SettingsModal({ onClose }: SettingsModalProps) {
         </div>
 
         <div style={s.body}>
+          <Section title="Appearance">
+            <div style={s.btnRow} role="radiogroup" aria-label="Theme">
+              {(["dark", "light", "system"] as const).map((t) => (
+                <button
+                  key={t}
+                  role="radio"
+                  aria-checked={theme === t}
+                  style={{
+                    ...s.btn,
+                    borderColor: theme === t ? "var(--jade)" : "var(--border)",
+                    color: theme === t ? "var(--jade)" : "var(--muted)",
+                  }}
+                  onClick={() => {
+                    setThemeState(t);
+                    setTheme(t);
+                  }}
+                >
+                  {t[0].toUpperCase() + t.slice(1)}
+                </button>
+              ))}
+            </div>
+          </Section>
+
           <Section title="Pomodoro">
             <NumberField
               id="set-work"
