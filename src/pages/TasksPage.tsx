@@ -26,11 +26,19 @@ import { BACKDROPS } from "../types.constants";
 import ArchiveDrawer from "../components/ArchiveDrawer";
 import { getDueState, formatDue } from "../utils/dueDate";
 import { load, save, isCardArray } from "../utils/storage";
+import { insertAt } from "../utils/list";
+import UndoToast from "../components/UndoToast";
 import type { Card, CardStage } from "../types";
 import { SyntheticListenerMap } from "@dnd-kit/core/dist/hooks/utilities";
 
 interface ModalState {
   card?: Partial<Card>;
+}
+
+interface UndoState {
+  id: number;
+  message: string;
+  undo: () => void;
 }
 
 interface PrevStageRef {
@@ -81,7 +89,15 @@ export default function TasksPage() {
   const [showArchive, setShowArchive] = useState(false);
   const [activeCard, setActiveCard] = useState<Card | null>(null);
   const [doneFlash, setDoneFlash] = useState<string | null>(null);
+  const [undoState, setUndoState] = useState<UndoState | null>(null);
   const prevStageRef = useRef<PrevStageRef>({});
+  // Undo runs later, so it reads the latest lists through refs instead of a stale closure.
+  const cardsRef = useRef(cards);
+  const archivedRef = useRef(archived);
+  useEffect(() => {
+    cardsRef.current = cards;
+    archivedRef.current = archived;
+  }, [cards, archived]);
 
   const persist = (updated: Card[]): void => {
     setCards(updated);
@@ -106,14 +122,31 @@ export default function TasksPage() {
   };
 
   const deleteCard = (id: string): void => {
+    const index = cards.findIndex((c) => c.id === id);
+    const card = cards[index];
+    if (!card) return;
     persist(cards.filter((c) => c.id !== id));
+    setUndoState({
+      id: Date.now(),
+      message: `Deleted "${card.title}"`,
+      undo: () => persist(insertAt(cardsRef.current, card, index)),
+    });
   };
 
   const archiveCard = (id: string): void => {
-    const card = cards.find((c) => c.id === id);
+    const index = cards.findIndex((c) => c.id === id);
+    const card = cards[index];
     if (!card) return;
     persistAr([{ ...card, archivedAt: new Date().toISOString() }, ...archived]);
     persist(cards.filter((c) => c.id !== id));
+    setUndoState({
+      id: Date.now(),
+      message: `Archived "${card.title}"`,
+      undo: () => {
+        persistAr(archivedRef.current.filter((c) => c.id !== id));
+        persist(insertAt(cardsRef.current, card, index));
+      },
+    });
   };
 
   const restoreCard = (id: string): void => {
@@ -314,6 +347,14 @@ export default function TasksPage() {
           onSave={saveCard}
           onClose={() => setModal(null)}
           onArchive={archiveCard}
+        />
+      )}
+      {undoState && (
+        <UndoToast
+          key={undoState.id}
+          message={undoState.message}
+          onUndo={undoState.undo}
+          onDismiss={() => setUndoState(null)}
         />
       )}
       {showBdrop && (

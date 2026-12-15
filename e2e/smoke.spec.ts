@@ -5,9 +5,23 @@ test('create a card, then archive it', async ({ page }) => {
   await page.getByRole('button', { name: /new card/i }).click()
   await page.getByPlaceholder('Card title').fill('Smoke test card')
   await page.locator('.modal-enter').getByRole('button', { name: 'Add card' }).click()
-  await expect(page.getByText('Smoke test card')).toBeVisible()
+  await expect(page.getByText('Smoke test card', { exact: true })).toBeVisible()
 
-  await page.getByText('Smoke test card').click()
+  await page.getByText('Smoke test card', { exact: true }).click()
   await page.locator('.modal-enter').getByRole('button', { name: 'Archive' }).click()
-  await expect(page.getByText('Smoke test card')).toHaveCount(0)
+  await expect(page.getByText('Smoke test card', { exact: true })).toHaveCount(0)
+})
+
+test('undo brings back an archived card', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: /new card/i }).click()
+  await page.getByPlaceholder('Card title').fill('Undo me')
+  await page.locator('.modal-enter').getByRole('button', { name: 'Add card' }).click()
+
+  await page.getByText('Undo me').click()
+  await page.locator('.modal-enter').getByRole('button', { name: 'Archive' }).click()
+  await expect(page.getByText('Undo me', { exact: true })).toHaveCount(0)
+
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect(page.getByText('Undo me', { exact: true })).toBeVisible()
 })
