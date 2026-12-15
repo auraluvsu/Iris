@@ -448,7 +448,7 @@ function CheckBoxComponent({ done, onToggle }: CheckBoxComponentProps) {
 }
 
 const styles: Record<string, CSSProperties> = {
-  page: { display: "flex", height: "calc(100vh - 52px)", overflow: "hidden" },
+  page: { display: "flex", flex: 1, minHeight: 0, overflow: "hidden" },
   sidebar: {
     width: 220,
     flexShrink: 0,

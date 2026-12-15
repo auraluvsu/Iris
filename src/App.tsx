@@ -80,8 +80,8 @@ function Dashboard() {
 
   return (
     <div
+      className="app-shell"
       style={{
-        height: "100vh",
         display: "flex",
         flexDirection: "column",
         opacity: visible ? 1 : 0,

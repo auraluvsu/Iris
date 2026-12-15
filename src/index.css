@@ -74,3 +74,16 @@ button { cursor: pointer; font-family: inherit; }
 input, textarea, select { font-family: inherit; }
 
 :focus-visible { outline: 2px solid var(--jade); outline-offset: 2px; }
+
+/* Touch and small-screen basics */
+html { -webkit-text-size-adjust: 100%; }
+button, [role="button"], a, summary { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+
+/* The app shell fills the visible viewport. dvh follows the mobile browser toolbar, vh is the fallback. */
+.app-shell { height: 100vh; height: 100dvh; }
+
+@media (max-width: 700px) {
+  /* Inputs under 16px make iOS Safari zoom the page on focus. */
+  input, textarea, select { font-size: 16px !important; }
+  body { overscroll-behavior-y: none; }
+}
