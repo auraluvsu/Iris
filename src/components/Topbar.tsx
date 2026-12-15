@@ -1,4 +1,4 @@
-import { LayoutGrid, List, Focus, Download } from "lucide-react"
+import { LayoutGrid, List, Focus, Download, Settings } from "lucide-react"
 import { ReactNode } from "react"
 import { exportJSON } from "../utils/exportData"
 
@@ -6,9 +6,10 @@ interface TopbarProps {
   page: 'tasks' | 'lists'
   setPage: (page: 'tasks' | 'lists') => void
   onFocus: () => void
+  onSettings: () => void
 }
 
-export default function Topbar({ page, setPage, onFocus }: TopbarProps) {
+export default function Topbar({ page, setPage, onFocus, onSettings }: TopbarProps) {
   return (
     <header style={styles.header}>
       <span style={styles.logo}>
@@ -42,6 +43,11 @@ export default function Topbar({ page, setPage, onFocus }: TopbarProps) {
           onClick={exportJSON}
           icon={<Download size={14} />}
           label="Export"
+        />
+        <ActionBtn
+          onClick={onSettings}
+          icon={<Settings size={14} />}
+          label="Settings"
         />
       </div>
     </header>
