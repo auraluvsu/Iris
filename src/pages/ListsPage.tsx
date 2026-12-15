@@ -183,7 +183,18 @@ export default function ListsPage() {
           {lists.map((l) => (
             <div
               key={l.id}
+              className="side-item"
+              role="button"
+              tabIndex={0}
+              aria-pressed={activeId === l.id}
               onClick={() => setActiveId(l.id)}
+              onKeyDown={(e) => {
+                if (e.target !== e.currentTarget) return;
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  setActiveId(l.id);
+                }
+              }}
               style={{
                 ...styles.sideItem,
                 background:
@@ -205,6 +216,7 @@ export default function ListsPage() {
                   ...(activeId === l.id ? { opacity: 1 } : {}),
                 }}
                 className="del-btn"
+                aria-label={`Delete list ${l.name}`}
                 onClick={(e) => {
                   e.stopPropagation();
                   deleteList(l.id);
@@ -300,7 +312,7 @@ export default function ListsPage() {
       )}
 
       <style>{`
-        .side-item:hover .del-btn { opacity: 1 !important; }
+        .side-item:hover .del-btn, .side-item:focus-within .del-btn { opacity: 1 !important; }
       `}</style>
     </div>
   );
@@ -352,6 +364,10 @@ function ListItemComponent({
       }}
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
+      onFocus={() => setHover(true)}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) setHover(false);
+      }}
     >
       {prefix}
       {editing ? (
@@ -391,12 +407,17 @@ function ListItemComponent({
           >
             <SquarePlus size={11} />
           </button>
-          <button style={styles.iconBtn} onClick={() => setEditing(true)}>
+          <button
+            style={styles.iconBtn}
+            onClick={() => setEditing(true)}
+            aria-label="Rename item"
+          >
             <Pencil size={11} />
           </button>
           <button
             style={{ ...styles.iconBtn, color: "var(--urgent)" }}
             onClick={onDelete}
+            aria-label="Delete item"
           >
             <Trash2 size={11} />
           </button>

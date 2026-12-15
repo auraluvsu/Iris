@@ -75,6 +75,7 @@ export function PomodoroInline({ cardId, cardTitle }: PomodoroInlineProps) {
           {!isThis ? (
             <CtrlBtn
               color="var(--jade)"
+              title="Start timer"
               onClick={() => pom.start(cardId, cardTitle)}
             >
               <Play size={13} fill="var(--jade)" />
@@ -82,18 +83,18 @@ export function PomodoroInline({ cardId, cardTitle }: PomodoroInlineProps) {
           ) : (
             <>
               {pom.running ? (
-                <CtrlBtn onClick={pom.pause}>
+                <CtrlBtn onClick={pom.pause} title="Pause timer">
                   <Pause size={13} />
                 </CtrlBtn>
               ) : (
-                <CtrlBtn color="var(--jade)" onClick={pom.resume}>
+                <CtrlBtn color="var(--jade)" onClick={pom.resume} title="Resume timer">
                   <Play size={13} fill="var(--jade)" />
                 </CtrlBtn>
               )}
               <CtrlBtn onClick={pom.detach} title="Detach to floating timer">
                 <Maximize2 size={12} />
               </CtrlBtn>
-              <CtrlBtn color="var(--urgent)" onClick={pom.stop}>
+              <CtrlBtn color="var(--urgent)" onClick={pom.stop} title="Stop timer">
                 <Square size={12} fill="var(--urgent)" />
               </CtrlBtn>
             </>
@@ -170,18 +171,18 @@ export function PomodoroFloating() {
 
       <div style={f.btns}>
         {pom.running ? (
-          <FBtn onClick={pom.pause}>
+          <FBtn onClick={pom.pause} title="Pause timer">
             <Pause size={11} />
           </FBtn>
         ) : (
-          <FBtn onClick={pom.resume}>
+          <FBtn onClick={pom.resume} title="Resume timer">
             <Play size={11} fill="var(--jade)" />
           </FBtn>
         )}
         <FBtn onClick={pom.attach} title="Return to card">
           <Minimize2 size={11} />
         </FBtn>
-        <FBtn onClick={pom.stop}>
+        <FBtn onClick={pom.stop} title="Stop timer">
           <Square size={11} fill="var(--urgent)" />
         </FBtn>
       </div>
@@ -209,6 +210,7 @@ function CtrlBtn({ onClick, color, title, children }: CtrlBtnProps) {
     <button
       onClick={onClick}
       title={title}
+      aria-label={title}
       style={{
         ...s.ctrlBtn,
         color: color || "var(--muted)",
@@ -227,7 +229,7 @@ interface FBtnProps {
 
 function FBtn({ onClick, title, children }: FBtnProps) {
   return (
-    <button onClick={onClick} title={title} style={f.btn}>
+    <button onClick={onClick} title={title} aria-label={title} style={f.btn}>
       {children}
     </button>
   );
