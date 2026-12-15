@@ -1,4 +1,4 @@
-import { useEffect, useRef, type RefObject } from 'react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
@@ -9,6 +9,9 @@ const FOCUSABLE =
  * - Wraps Tab and Shift+Tab at the ends.
  * - Calls `onEscape` on Escape, if given.
  * - Returns focus to the previously focused element when the dialog unmounts.
+ *
+ * Keys are handled on the document, not the dialog element, so Escape and Tab still work
+ * if something else (for example a drag-and-drop library restoring focus) moves focus out.
  */
 export function useFocusTrap<T extends HTMLElement>(
   ref: RefObject<T | null>,
@@ -20,10 +23,15 @@ export function useFocusTrap<T extends HTMLElement>(
     escapeRef.current = onEscape
   })
 
+  // Read during the first render, before children such as an autofocused input take focus,
+  // so we remember the element that opened the dialog rather than something inside it.
+  const [previous] = useState<HTMLElement | null>(() =>
+    document.activeElement instanceof HTMLElement ? document.activeElement : null,
+  )
+
   useEffect(() => {
     const el = ref.current
     if (!el) return
-    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null
 
     const focusables = (): HTMLElement[] => [...el.querySelectorAll<HTMLElement>(FOCUSABLE)]
 
@@ -56,10 +64,10 @@ export function useFocusTrap<T extends HTMLElement>(
       }
     }
 
-    el.addEventListener('keydown', onKeyDown)
+    document.addEventListener('keydown', onKeyDown)
     return () => {
-      el.removeEventListener('keydown', onKeyDown)
+      document.removeEventListener('keydown', onKeyDown)
       previous?.focus?.()
     }
-  }, [ref])
+  }, [ref, previous])
 }

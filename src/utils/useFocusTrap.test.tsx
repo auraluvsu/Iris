@@ -86,3 +86,58 @@ describe('useFocusTrap re-renders', () => {
     expect(screen.getByText('count 1')).toHaveFocus()
   })
 })
+
+describe('useFocusTrap with focus outside the dialog', () => {
+  it('still handles Escape when focus was moved out of the dialog', () => {
+    const onEscape = vi.fn()
+    render(
+      <>
+        <button>outside</button>
+        <Dialog onEscape={onEscape} />
+      </>,
+    )
+    screen.getByText('outside').focus()
+    fireEvent.keyDown(screen.getByText('outside'), { key: 'Escape' })
+    expect(onEscape).toHaveBeenCalledTimes(1)
+  })
+
+  it('pulls focus back in when Tab is pressed from outside', () => {
+    render(
+      <>
+        <button>outside</button>
+        <Dialog />
+      </>,
+    )
+    screen.getByText('outside').focus()
+    fireEvent.keyDown(screen.getByText('outside'), { key: 'Tab' })
+    expect(screen.getByText('first')).toHaveFocus()
+  })
+
+  it('restores focus to the opener even when the dialog autofocuses an input', () => {
+    function AutoDialog({ onClose }: { onClose: () => void }) {
+      const ref = useRef<HTMLDivElement>(null)
+      useFocusTrap(ref, onClose)
+      return (
+        <div ref={ref} role="dialog">
+          <input autoFocus aria-label="title" />
+        </div>
+      )
+    }
+    function App() {
+      const [open, setOpen] = useState(false)
+      return (
+        <>
+          <button onClick={() => setOpen(true)}>open</button>
+          {open && <AutoDialog onClose={() => setOpen(false)} />}
+        </>
+      )
+    }
+    render(<App />)
+    const opener = screen.getByText('open')
+    opener.focus()
+    fireEvent.click(opener)
+    expect(screen.getByLabelText('title')).toHaveFocus()
+    fireEvent.keyDown(screen.getByLabelText('title'), { key: 'Escape' })
+    expect(opener).toHaveFocus()
+  })
+})
