@@ -37,26 +37,26 @@ export function PomodoroProvider({ children }: { children: ReactNode }) {
   const [floating, setFloating] = useState(false);
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
 
-  const tick = useCallback(() => {
-    setRemaining((r) => {
-      if (r <= 1) {
-        setPhase((p) => {
-          if (p === "work") {
-            setCardId((id) => {
-              if (id) setSessions((s) => ({ ...s, [id]: (s[id] || 0) + 1 }));
-              return id;
-            });
-            setRemaining(BREAK_SECS);
-            return "break";
-          } else {
-            setRemaining(WORK_SECS);
-            return "work";
-          }
-        });
-        return r;
-      }
-      return r - 1;
-    });
+  // Source of truth for the timer. Refs are updated synchronously so a tick never
+  // depends on state updaters (which React may run more than once under StrictMode).
+  const cardIdRef = useRef<string | null>(null);
+  const phaseRef = useRef<"work" | "break">("work");
+  const remainingRef = useRef(WORK_SECS);
+
+  const tick = useCallback((): void => {
+    if (remainingRef.current > 1) {
+      remainingRef.current -= 1;
+    } else if (phaseRef.current === "work") {
+      const id = cardIdRef.current;
+      if (id) setSessions((s) => ({ ...s, [id]: (s[id] || 0) + 1 }));
+      phaseRef.current = "break";
+      remainingRef.current = BREAK_SECS;
+    } else {
+      phaseRef.current = "work";
+      remainingRef.current = WORK_SECS;
+    }
+    setPhase(phaseRef.current);
+    setRemaining(remainingRef.current);
   }, []);
 
   useEffect(() => {
@@ -69,6 +69,9 @@ export function PomodoroProvider({ children }: { children: ReactNode }) {
   }, [running, tick]);
 
   const start = (id: string, title: string): void => {
+    cardIdRef.current = id;
+    phaseRef.current = "work";
+    remainingRef.current = WORK_SECS;
     setCardId(id);
     setCardTitle(title);
     setPhase("work");
@@ -80,6 +83,9 @@ export function PomodoroProvider({ children }: { children: ReactNode }) {
   const pause = (): void => setRunning(false);
   const resume = (): void => setRunning(true);
   const stop = (): void => {
+    cardIdRef.current = null;
+    phaseRef.current = "work";
+    remainingRef.current = WORK_SECS;
     setRunning(false);
     setCardId(null);
     setCardTitle("");
