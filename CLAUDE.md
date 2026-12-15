@@ -106,7 +106,7 @@ localStorage keys (all values are JSON):
 
 `Card` has optional `tags`, `repeat`, `completedAt`, and `archivedAt`. Optional means old data stays valid without migration.
 
-Read and write through `utils/storage.ts` (`load` never throws and can validate, `save` swallows quota errors). When you change a shape, update `types.ts`, `exportData.ts`, `importData.ts` (it sanitizes every field), and every reader. Bump `SCHEMA_VERSION` only for a breaking change, and write the migration. There is none yet.
+Read and write through `utils/storage.ts` (`load` never throws and can validate, `save` swallows quota errors). When you change a shape, update `types.ts`, `exportData.ts`, `importData.ts` (it sanitizes every field), and every reader. Bump `SCHEMA_VERSION` only for a breaking change, and add the migration to `MIGRATIONS` in `utils/storage.ts` in the same commit (keyed by the version it upgrades from). `runMigrations()` runs at startup, stamps after each step, and leaves data from a newer app alone. There are no migrations yet.
 
 ## Conventions
 
@@ -128,7 +128,9 @@ Read and write through `utils/storage.ts` (`load` never throws and can validate,
 - Stacking: `.app-shell` is the one stacking context (`isolation: isolate`). Do not add `z-index` plus `position` to a page root, or its dialogs will render under the top bar and bottom nav. Layers: top bar 10, bottom nav 20, FAB 30, dialogs 100+.
 - On touch, dragging a card needs a 220ms press (`TouchSensor`), so a normal swipe still scrolls. Buttons inside a card must stop `mousedown` and `touchstart` as well as pointer events, or pressing them starts a drag.
 - Keyboard drag-and-drop: Space picks up and drops, arrows move, Escape cancels, Enter edits. dnd-kit attaches its key listeners a tick after pickup, so e2e tests pause between presses.
-- `public/sw.js` only handles same-origin GET requests and is registered only when `import.meta.env.PROD`. Bump `CACHE` in it if you change the caching strategy.
+- `public/sw.js` handles same-origin GET requests plus the Google Fonts hosts (so typefaces work offline), and is registered only when `import.meta.env.PROD`. Bump `CACHE` in it if you change the caching strategy.
+- The Pomodoro countdown comes from an end timestamp (`endAtRef`), not from counting ticks, so background-tab throttling does not slow it. The interval only refreshes the display.
+- Dates used as keys (`focus-YYYY-MM-DD`) are local dates from `toDateString()`, never `toISOString()`, which is UTC.
 - `CardModal.addLink()` fetches each link's `<title>` through `https://api.allorigins.win/get?url=…`. This sends every URL the user adds to a third-party proxy. Keep this in mind for any change near it.
 - `dist/` is git-ignored. Don't commit build output.
 - The README may be out of date. It has described a password gate (`VITE_APP_PASSWORD`, `PasswordGate.jsx`) and `.jsx` filenames. Neither exists. Trust the code.
