@@ -1,4 +1,4 @@
-import { LayoutGrid, List, Focus, Download, Settings, CalendarDays } from "lucide-react"
+import { LayoutGrid, List, Focus, Download, Settings, CalendarDays, BarChart3 } from "lucide-react"
 import { ReactNode } from "react"
 import { exportJSON } from "../utils/exportData"
 
@@ -9,9 +9,10 @@ interface TopbarProps {
   setPage: (page: Page) => void
   onFocus: () => void
   onSettings: () => void
+  onStats: () => void
 }
 
-export default function Topbar({ page, setPage, onFocus, onSettings }: TopbarProps) {
+export default function Topbar({ page, setPage, onFocus, onSettings, onStats }: TopbarProps) {
   return (
     <header style={styles.header}>
       <span style={styles.logo}>
@@ -52,6 +53,11 @@ export default function Topbar({ page, setPage, onFocus, onSettings }: TopbarPro
           onClick={exportJSON}
           icon={<Download size={14} />}
           label="Export"
+        />
+        <ActionBtn
+          onClick={onStats}
+          icon={<BarChart3 size={14} />}
+          label="Stats"
         />
         <ActionBtn
           onClick={onSettings}
