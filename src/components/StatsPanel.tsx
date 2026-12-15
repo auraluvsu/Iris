@@ -1,6 +1,7 @@
-import { useEffect, useMemo, CSSProperties } from "react";
+import { useMemo, useRef, CSSProperties } from "react";
 import { X } from "lucide-react";
 import { usePomodoro } from "../types.constants";
+import { useFocusTrap } from "../utils/useFocusTrap";
 import { load, isCardArray } from "../utils/storage";
 import { completionsByDay, sessionsByCard } from "../utils/stats";
 import type { Card } from "../types";
@@ -12,13 +13,8 @@ interface StatsPanelProps {
 export default function StatsPanel({ onClose }: StatsPanelProps) {
   const { sessions } = usePomodoro();
 
-  useEffect(() => {
-    const handler = (e: KeyboardEvent): void => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", handler);
-    return () => window.removeEventListener("keydown", handler);
-  }, [onClose]);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(dialogRef, onClose);
 
   const { days, top, total } = useMemo(() => {
     const cards = [
@@ -41,7 +37,13 @@ export default function StatsPanel({ onClose }: StatsPanelProps) {
       style={s.overlay}
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
-      <div style={s.modal} role="dialog" aria-modal="true" aria-labelledby="stats-title">
+      <div
+        ref={dialogRef}
+        style={s.modal}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="stats-title"
+      >
         <div style={s.header}>
           <span id="stats-title" style={s.heading}>
             Last 7 days

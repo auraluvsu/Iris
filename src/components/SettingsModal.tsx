@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState, CSSProperties, ReactNode } from "react";
+import { useRef, useState, CSSProperties, ReactNode } from "react";
 import { X, Download, Upload } from "lucide-react";
 import { usePomodoro } from "../types.constants";
 import { requestNotifyPermission } from "../utils/pomodoroAlerts";
 import { exportJSON } from "../utils/exportData";
+import { useFocusTrap } from "../utils/useFocusTrap";
 import { loadTheme, setTheme, type Theme } from "../utils/theme";
 import {
   applyImport,
@@ -41,13 +42,8 @@ export default function SettingsModal({ onClose }: SettingsModalProps) {
     window.location.reload();
   };
 
-  useEffect(() => {
-    const handler = (e: KeyboardEvent): void => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", handler);
-    return () => window.removeEventListener("keydown", handler);
-  }, [onClose]);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(dialogRef, onClose);
 
   const toggleNotify = async (checked: boolean): Promise<void> => {
     if (!checked) {
@@ -65,6 +61,7 @@ export default function SettingsModal({ onClose }: SettingsModalProps) {
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
       <div
+        ref={dialogRef}
         style={s.modal}
         role="dialog"
         aria-modal="true"

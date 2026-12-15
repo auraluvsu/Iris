@@ -1,5 +1,6 @@
 import { X, Check } from "lucide-react";
-import { CSSProperties } from "react";
+import { CSSProperties, useRef } from "react";
+import { useFocusTrap } from "../utils/useFocusTrap";
 import { BACKDROPS } from "../types.constants";
 
 export interface Backdrop {
@@ -19,15 +20,24 @@ export default function BackdropPicker({
   onChange,
   onClose,
 }: BackdropPickerProps) {
+  const panelRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(panelRef, onClose);
+
   return (
     <div
       style={s.overlay}
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
-      <div style={s.panel}>
+      <div
+        ref={panelRef}
+        style={s.panel}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Backdrop"
+      >
         <div style={s.header}>
           <span style={s.heading}>Backdrop</span>
-          <button style={s.closeBtn} onClick={onClose}>
+          <button style={s.closeBtn} onClick={onClose} aria-label="Close">
             <X size={15} />
           </button>
         </div>

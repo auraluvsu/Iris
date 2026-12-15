@@ -1,7 +1,8 @@
-import { useState, CSSProperties } from 'react'
+import { useState, useRef, CSSProperties } from 'react'
 import { X, RotateCcw, Trash2, Archive } from 'lucide-react'
 import { getDueState, formatDue } from '../utils/dueDate'
 import type { Card } from '../types'
+import { useFocusTrap } from '../utils/useFocusTrap'
 
 interface StatusMeta {
   label: string
@@ -23,6 +24,8 @@ interface ArchiveDrawerProps {
 
 export default function ArchiveDrawer({ archived, onRestore, onDelete, onClose }: ArchiveDrawerProps) {
   const [confirmId, setConfirmId] = useState<string | null>(null)
+  const drawerRef = useRef<HTMLDivElement>(null)
+  useFocusTrap(drawerRef, onClose)
 
   return (
     <>
@@ -31,7 +34,14 @@ export default function ArchiveDrawer({ archived, onRestore, onDelete, onClose }
         onClick={onClose}
       />
 
-      <div style={s.drawer} className="drawer-enter">
+      <div
+        ref={drawerRef}
+        style={s.drawer}
+        className="drawer-enter"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Archive"
+      >
         <div style={s.header}>
           <div style={s.headerLeft}>
             <Archive size={15} color="var(--jade)" />

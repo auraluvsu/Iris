@@ -1,15 +1,20 @@
-import { useEffect, CSSProperties } from "react";
+import { useEffect, useRef, CSSProperties } from "react";
 import { X } from "lucide-react";
 import { SHORTCUTS } from "../utils/shortcuts";
+import { useFocusTrap } from "../utils/useFocusTrap";
 
 interface ShortcutsHelpProps {
   onClose: () => void;
 }
 
 export default function ShortcutsHelp({ onClose }: ShortcutsHelpProps) {
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(dialogRef, onClose);
+
+  // "?" toggles the overlay. Escape is handled by the focus trap.
   useEffect(() => {
     const handler = (e: KeyboardEvent): void => {
-      if (e.key === "Escape" || e.key === "?") onClose();
+      if (e.key === "?") onClose();
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
@@ -20,7 +25,13 @@ export default function ShortcutsHelp({ onClose }: ShortcutsHelpProps) {
       style={s.overlay}
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
-      <div style={s.modal} role="dialog" aria-modal="true" aria-labelledby="keys-title">
+      <div
+        ref={dialogRef}
+        style={s.modal}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="keys-title"
+      >
         <div style={s.header}>
           <span id="keys-title" style={s.heading}>
             Keyboard shortcuts

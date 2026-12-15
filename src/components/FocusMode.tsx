@@ -1,4 +1,4 @@
-import { useState, useEffect, CSSProperties } from "react";
+import { useState, useEffect, useRef, CSSProperties } from "react";
 import {
   X,
   Plus,
@@ -10,6 +10,7 @@ import {
 import { getDueState, formatDue } from "../utils/dueDate";
 import { load, save, isArray } from "../utils/storage";
 import { usePomodoro } from "../types.constants.ts";
+import { useFocusTrap } from "../utils/useFocusTrap";
 import type { Card } from "../types";
 
 interface StatusMeta {
@@ -37,6 +38,8 @@ export default function FocusMode({
   onCardDone,
 }: FocusModeProps) {
   const pom = usePomodoro();
+  const overlayRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(overlayRef, onClose);
 
   const todayKey = `focus-${new Date().toISOString().slice(0, 10)}`;
   const [selectedIds, setSelectedIds] = useState<string[]>(() => {
@@ -90,6 +93,10 @@ export default function FocusMode({
 
   return (
     <div
+      ref={overlayRef}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Focus mode"
       style={{
         ...s.overlay,
         opacity: visible ? 1 : 0,

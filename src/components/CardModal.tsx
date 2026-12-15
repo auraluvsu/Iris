@@ -1,4 +1,4 @@
-import { useState, CSSProperties, ReactNode } from "react";
+import { useState, useRef, CSSProperties, ReactNode } from "react";
 import {
   X,
   Plus,
@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { getDueState } from "../utils/dueDate";
 import { addTag } from "../utils/tags";
+import { useFocusTrap } from "../utils/useFocusTrap";
 import TagChip from "./TagChip";
 import { PomodoroInline } from "./PomodoroTimer";
 import type { Card, CardStatus, CardStage, LinkItem, Recurrence, Subcard } from "../types";
@@ -53,6 +54,8 @@ export default function CardModal({
   onArchive,
   tagSuggestions = [],
 }: CardModalProps) {
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(dialogRef, onClose);
   const [title, setTitle] = useState(card?.title || "");
   const [desc, setDesc] = useState(card?.desc || "");
   const [status, setStatus] = useState<CardStatus>(card?.status || "lenient");
@@ -144,9 +147,18 @@ export default function CardModal({
       style={s.overlay}
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
-      <div style={s.modal} className="modal-enter">
+      <div
+        ref={dialogRef}
+        style={s.modal}
+        className="modal-enter"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="card-modal-title"
+      >
         <div style={s.header}>
-          <span style={s.heading}>{isEdit ? "Edit card" : "New card"}</span>
+          <span id="card-modal-title" style={s.heading}>
+            {isEdit ? "Edit card" : "New card"}
+          </span>
           <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
             {isEdit && onArchive && (
               <button
@@ -160,7 +172,7 @@ export default function CardModal({
                 <Archive size={13} /> Archive
               </button>
             )}
-            <button style={s.closeBtn} onClick={onClose}>
+            <button style={s.closeBtn} onClick={onClose} aria-label="Close">
               <X size={15} />
             </button>
           </div>
