@@ -3,6 +3,7 @@ import {
   DndContext,
   DragOverlay,
   PointerSensor,
+  KeyboardSensor,
   useSensor,
   useSensors,
   closestCorners,
@@ -16,6 +17,7 @@ import {
   verticalListSortingStrategy,
   useSortable,
   arrayMove,
+  sortableKeyboardCoordinates,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { Plus, Trash2, Link, Layers, Palette, Archive, Repeat } from "lucide-react";
@@ -183,6 +185,12 @@ export default function TasksPage({ searchRef }: TasksPageProps) {
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
+    // Space picks up and drops a card, arrows move it, Escape cancels.
+    // Enter is left free so it can open the card for editing.
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+      keyboardCodes: { start: ["Space"], cancel: ["Escape"], end: ["Space"] },
+    }),
   );
 
   const visibleCards = useMemo(() => filterCards(cards, filters), [cards, filters]);
@@ -335,6 +343,12 @@ export default function TasksPage({ searchRef }: TasksPageProps) {
       <DndContext
         sensors={sensors}
         collisionDetection={closestCorners}
+        accessibility={{
+          screenReaderInstructions: {
+            draggable:
+              "Press Space to pick up this card, the arrow keys to move it between cards and columns, and Space again to drop it. Press Escape to cancel. Press Enter to edit the card.",
+          },
+        }}
         onDragStart={handleDragStart}
         onDragEnd={handleDragEnd}
       >
@@ -518,6 +532,7 @@ function CardChip({
   overlay,
 }: CardChipProps) {
   const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
   const pointerDown = useRef<{ x: number; y: number } | null>(null);
 
   const sm = STATUS_META[card.status] || STATUS_META.lenient;
@@ -553,8 +568,20 @@ function CardChip({
       onMouseLeave={() => setHovered(false)}
       onPointerDown={handlePointerDown}
       onPointerUp={handlePointerUp}
+      onFocus={() => setFocused(true)}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) setFocused(false);
+      }}
       {...dragListeners}
       {...dragAttributes}
+      onKeyDown={(e) => {
+        dragListeners?.onKeyDown?.(e);
+        // Only the card itself, not the buttons inside it.
+        if (e.key === "Enter" && e.target === e.currentTarget && !overlay) {
+          e.preventDefault();
+          onEdit?.(card);
+        }
+      }}
     >
       <div style={s.cardTop}>
         <span style={{ ...s.badge, background: sm.bg, color: sm.color }}>
@@ -567,10 +594,11 @@ function CardChip({
               style={{ ...s.dueDot, background: due.color }}
             />
           )}
-          {hovered && !overlay && (
+          {(hovered || focused) && !overlay && (
             <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
               <button
                 title="Delete"
+                aria-label={`Delete ${card.title}`}
                 style={{ ...s.iconBtn, color: "var(--urgent)", padding: 5 }}
                 onPointerDown={(e) => e.stopPropagation()}
                 onPointerUp={(e) => e.stopPropagation()}
@@ -583,6 +611,7 @@ function CardChip({
               </button>
               <button
                 title="Archive"
+                aria-label={`Archive ${card.title}`}
                 style={{ ...s.iconBtn, color: "var(--jade)", padding: 5 }}
                 onPointerDown={(e) => e.stopPropagation()}
                 onPointerUp={(e) => e.stopPropagation()}

@@ -114,3 +114,30 @@ test('keyboard shortcuts navigate and open dialogs', async ({ page }) => {
   await page.keyboard.type('f2')
   await expect(page.getByLabel('Search cards')).toHaveValue('f2')
 })
+
+test('a card can be moved and edited with the keyboard only', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: /new card/i }).click()
+  await page.getByPlaceholder('Card title').fill('Keyboard card')
+  await page.locator('.modal-enter').getByRole('button', { name: 'Add card' }).click()
+
+  const stage = (): Promise<string> =>
+    page.evaluate(() => JSON.parse(localStorage.getItem('cards') ?? '[]')[0].stage)
+  expect(await stage()).toBe('todo')
+
+  const chip = page.locator('[aria-roledescription="sortable"]', { hasText: 'Keyboard card' })
+  await chip.focus()
+  // dnd-kit attaches its key listeners a tick after pickup, so pause between presses like a person would.
+  await page.keyboard.press('Space')
+  await page.waitForTimeout(150)
+  await page.keyboard.press('ArrowRight')
+  await page.waitForTimeout(150)
+  await page.keyboard.press('Space')
+  await expect.poll(stage).toBe('inprogress')
+
+  await chip.focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByPlaceholder('Card title')).toHaveValue('Keyboard card')
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+})
