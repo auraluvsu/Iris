@@ -54,3 +54,19 @@ test('completing a recurring card creates the next one', async ({ page }) => {
 
   await expect(page.getByText('Weekly chore', { exact: true })).toHaveCount(2)
 })
+
+test('a list item can become a card', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Lists' }).click()
+  await page.getByTitle('New list').click()
+  await page.getByPlaceholder('List name…').fill('Errands')
+  await page.getByRole('button', { name: 'Create', exact: true }).click()
+  await page.getByPlaceholder('Add item…').fill('Post letter')
+  await page.getByPlaceholder('Add item…').press('Enter')
+
+  await page.getByText('Post letter', { exact: true }).hover()
+  await page.getByRole('button', { name: 'Create card from item' }).click()
+
+  await page.getByRole('button', { name: 'Cards' }).click()
+  await expect(page.getByText('Post letter', { exact: true })).toBeVisible()
+})

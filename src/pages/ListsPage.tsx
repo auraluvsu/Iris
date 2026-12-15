@@ -1,6 +1,8 @@
 import { useState, ReactNode, CSSProperties } from "react";
-import { load, save, isArray } from "../utils/storage";
-import type { ListItem, TaskList } from "../types";
+import { load, save, isArray, isCardArray } from "../utils/storage";
+import { itemToCard } from "../utils/listToCard";
+import UndoToast from "../components/UndoToast";
+import type { Card, ListItem, TaskList } from "../types";
 import {
   Plus,
   Trash2,
@@ -9,6 +11,7 @@ import {
   Hash,
   Pencil,
   Check,
+  SquarePlus,
 } from "lucide-react";
 
 interface TypeMetaItem {
@@ -33,6 +36,7 @@ export default function ListsPage() {
   >("checkbox");
   const [creating, setCreating] = useState(false);
   const [newItem, setNewItem] = useState("");
+  const [toast, setToast] = useState<{ id: string; message: string } | null>(null);
 
   const persist = (updated: TaskList[]): void => {
     setLists(updated);
@@ -40,6 +44,22 @@ export default function ListsPage() {
   };
 
   const active = lists.find((l) => l.id === activeId);
+
+  // The cards page reads storage when it mounts, so writing here is enough.
+  const createCard = (item: ListItem): void => {
+    if (!active) return;
+    const card = itemToCard(item, active.name);
+    save("cards", [...load<Card[]>("cards", [], isCardArray), card]);
+    setToast({ id: card.id, message: `Added card "${card.title}"` });
+  };
+
+  const undoCreate = (): void => {
+    if (!toast) return;
+    save(
+      "cards",
+      load<Card[]>("cards", [], isCardArray).filter((c) => c.id !== toast.id),
+    );
+  };
 
   const addList = (): void => {
     if (!newListName.trim()) return;
@@ -227,6 +247,7 @@ export default function ListsPage() {
                   onToggle={() => toggleItem(item.id)}
                   onDelete={() => deleteItem(item.id)}
                   onRename={(text) => renameItem(item.id, text)}
+                  onCreateCard={() => createCard(item)}
                 />
               ))}
 
@@ -269,6 +290,15 @@ export default function ListsPage() {
         )}
       </main>
 
+      {toast && (
+        <UndoToast
+          key={toast.id}
+          message={toast.message}
+          onUndo={undoCreate}
+          onDismiss={() => setToast(null)}
+        />
+      )}
+
       <style>{`
         .side-item:hover .del-btn { opacity: 1 !important; }
       `}</style>
@@ -283,6 +313,7 @@ interface ListItemComponentProps {
   onToggle: () => void;
   onDelete: () => void;
   onRename: (text: string) => void;
+  onCreateCard: () => void;
 }
 
 function ListItemComponent({
@@ -292,6 +323,7 @@ function ListItemComponent({
   onToggle,
   onDelete,
   onRename,
+  onCreateCard,
 }: ListItemComponentProps) {
   const [editing, setEditing] = useState(false);
   const [val, setVal] = useState(item.text);
@@ -351,6 +383,14 @@ function ListItemComponent({
       )}
       {hover && !editing && (
         <div style={styles.itemActions}>
+          <button
+            style={styles.iconBtn}
+            onClick={onCreateCard}
+            title="Create card from item"
+            aria-label="Create card from item"
+          >
+            <SquarePlus size={11} />
+          </button>
           <button style={styles.iconBtn} onClick={() => setEditing(true)}>
             <Pencil size={11} />
           </button>
