@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import FilterBar from "./FilterBar";
@@ -70,5 +70,45 @@ describe("FilterBar", () => {
   it("hides the tag group when no card has tags", () => {
     render(<Harness tags={[]} />);
     expect(screen.queryByRole("group", { name: "Tags" })).toBeNull();
+  });
+});
+
+describe("FilterBar on a phone", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  const phone = (): void => {
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn(() => ({ matches: true, addEventListener: () => undefined, removeEventListener: () => undefined })),
+    );
+  };
+
+  it("keeps the filters collapsed until the toggle is pressed", async () => {
+    phone();
+    const user = userEvent.setup();
+    render(<Harness />);
+    expect(screen.queryByRole("group", { name: "Priority" })).toBeNull();
+    const toggle = screen.getByRole("button", { name: "Filters" });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("group", { name: "Priority" })).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "Tags" })).toBeInTheDocument();
+  });
+
+  it("shows how many filters are on, and clears them even when collapsed", async () => {
+    phone();
+    const user = userEvent.setup();
+    render(<Harness />);
+    await user.click(screen.getByRole("button", { name: "Filters" }));
+    await user.click(screen.getByRole("button", { name: "Urgent" }));
+    await user.click(screen.getByRole("button", { name: "work" }));
+    await user.click(screen.getByRole("button", { name: /^Filters, 2 active/ }));
+    expect(screen.queryByRole("group", { name: "Priority" })).toBeNull();
+    expect(screen.getByText("2 of 5 cards")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Clear/ }));
+    expect(latest).toEqual(EMPTY_FILTERS);
   });
 });
