@@ -291,8 +291,6 @@ export default function TasksPage({ searchRef }: TasksPageProps) {
       style={{
         ...s.page,
         ...(mobile ? s.pageMobile : {}),
-        position: "relative",
-        zIndex: 0,
       }}
     >
       <BackdropLayers backdrop={backdrop} />

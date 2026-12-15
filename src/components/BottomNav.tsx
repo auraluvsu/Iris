@@ -44,7 +44,7 @@ export default function BottomNav({ page, setPage }: BottomNavProps) {
 
 const s: Record<string, CSSProperties> = {
   nav: {
-    // Above the page: the cards page paints a full-viewport fixed backdrop layer.
+    // Above the cards page's full-viewport fixed backdrop layer, below dialogs (z 100).
     position: "relative",
     zIndex: 20,
     display: "flex",

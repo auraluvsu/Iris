@@ -80,7 +80,7 @@ html { -webkit-text-size-adjust: 100%; }
 button, [role="button"], a, summary { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 
 /* The app shell fills the visible viewport. dvh follows the mobile browser toolbar, vh is the fallback. */
-.app-shell { height: 100vh; height: 100dvh; }
+.app-shell { height: 100vh; height: 100dvh; isolation: isolate; }
 
 @media (max-width: 700px) {
   /* Inputs under 16px make iOS Safari zoom the page on focus. */
