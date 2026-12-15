@@ -352,6 +352,9 @@ export default function CardModal({
                 <div key={sub.id} style={s.subRow}>
                   <button
                     onClick={() => toggleSubcard(sub.id)}
+                    role="checkbox"
+                    aria-checked={sub.done}
+                    aria-label={sub.title}
                     style={{
                       ...s.checkbox,
                       background: sub.done ? "var(--jade)" : "transparent",
@@ -381,6 +384,7 @@ export default function CardModal({
                   </span>
                   <button
                     style={s.iconBtn}
+                    aria-label={`Remove subcard ${sub.title}`}
                     onClick={() => deleteSubcard(sub.id)}
                   >
                     <Trash2 size={11} />
@@ -401,7 +405,7 @@ export default function CardModal({
                   }
                   placeholder="Add subcard…"
                 />
-                <button style={s.addBtn} onClick={addSubcard}>
+                <button style={s.addBtn} onClick={addSubcard} aria-label="Add subcard">
                   <Plus size={13} />
                 </button>
               </div>
@@ -434,7 +438,11 @@ export default function CardModal({
                   >
                     <ExternalLink size={11} />
                   </a>
-                  <button style={s.iconBtn} onClick={() => deleteLink(lnk.id)}>
+                  <button
+                    style={s.iconBtn}
+                    aria-label={`Remove link ${lnk.title}`}
+                    onClick={() => deleteLink(lnk.id)}
+                  >
                     <Trash2 size={11} />
                   </button>
                 </div>
@@ -454,7 +462,12 @@ export default function CardModal({
                   placeholder="Paste URL and press Enter…"
                   disabled={fetching}
                 />
-                <button style={s.addBtn} onClick={addLink} disabled={fetching}>
+                <button
+                  style={s.addBtn}
+                  onClick={addLink}
+                  disabled={fetching}
+                  aria-label="Add link"
+                >
                   {fetching ? (
                     <Loader
                       size={13}
