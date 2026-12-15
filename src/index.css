@@ -11,10 +11,10 @@
   --jade-dark:  #2A7A57;
   --jade-glow:  rgba(61,170,122,0.15);
   --text:       #E8E5E0;
-  --muted:      #7A8A83;
-  --faint:      #4A5550;
+  --muted:      #8B9993;
+  --faint:      #727A77;
 
-  --urgent:     #D95F5F;
+  --urgent:     #DF7979;
   --urgent-bg:  rgba(217,95,95,0.12);
   --pressing:   #D4903A;
   --pressing-bg:rgba(212,144,58,0.12);
@@ -35,18 +35,18 @@
   --surface:    #FFFFFF;
   --elevated:   #EEEBE5;
   --border:     #D9D4CB;
-  --jade:       #23865D;
-  --jade-dark:  #1A6B49;
-  --jade-glow:  rgba(35,134,93,0.14);
+  --jade:       #207954;
+  --jade-dark:  #18603F;
+  --jade-glow:  rgba(32,121,84,0.14);
   --text:       #1F2523;
   --muted:      #5E6B65;
-  --faint:      #8E9A94;
+  --faint:      #7E8984;
 
-  --urgent:     #C24444;
+  --urgent:     #B84141;
   --urgent-bg:  rgba(194,68,68,0.10);
-  --pressing:   #B06A14;
+  --pressing:   #995C11;
   --pressing-bg:rgba(176,106,20,0.11);
-  --lenient:    #23865D;
+  --lenient:    #207954;
   --lenient-bg: rgba(35,134,93,0.10);
 
   --on-jade:    #FFFFFF;

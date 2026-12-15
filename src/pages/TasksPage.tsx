@@ -745,7 +745,7 @@ const s: Record<string, CSSProperties> = {
     minHeight: 0,
   },
   column: {
-    background: "color-mix(in srgb, var(--surface) 40%, transparent)",
+    background: "color-mix(in srgb, var(--surface) 72%, transparent)",
     backdropFilter: "blur(24px)",
     WebkitBackdropFilter: "blur(24px)",
     borderRadius: "var(--radius-lg)",
