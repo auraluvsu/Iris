@@ -50,6 +50,7 @@ function sanitizeCard(raw: unknown): Card | null {
     card.tags = raw.tags.filter((t): t is string => typeof t === 'string').map(normalizeTag).filter(Boolean)
   }
   if (REPEATS.includes(raw.repeat as Recurrence)) card.repeat = raw.repeat as Recurrence
+  if (typeof raw.completedAt === 'string') card.completedAt = raw.completedAt
   if (typeof raw.archivedAt === 'string') card.archivedAt = raw.archivedAt
   return card
 }

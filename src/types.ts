@@ -26,6 +26,8 @@ export interface Card {
   tags?: string[]
   /** When set, completing the card creates the next occurrence. */
   repeat?: Recurrence
+  /** ISO timestamp of when the card was moved to done. */
+  completedAt?: string
   archivedAt?: string
 }
 

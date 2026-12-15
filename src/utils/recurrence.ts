@@ -53,6 +53,7 @@ export function spawnNext(card: Card, today = new Date()): Card | null {
     dueDate: nextDueDate(card.dueDate, card.repeat, today),
     subcards: card.subcards.map((s) => ({ ...s, id: crypto.randomUUID(), done: false })),
     archivedAt: undefined,
+    completedAt: undefined,
   }
 }
 
@@ -65,8 +66,10 @@ export function moveToStage(cards: Card[], id: string, stage: CardStage, today =
   if (!card) return cards
   const completing = stage === 'done' && card.stage !== 'done'
   const next = completing ? spawnNext(card, today) : null
+  const completedAt =
+    stage !== 'done' ? undefined : completing ? today.toISOString() : card.completedAt
   const moved = cards.map((c) =>
-    c.id === id ? { ...c, stage, ...(next ? { repeat: undefined } : {}) } : c,
+    c.id === id ? { ...c, stage, completedAt, ...(next ? { repeat: undefined } : {}) } : c,
   )
   return next ? [...moved, next] : moved
 }

@@ -67,6 +67,18 @@ describe('moveToStage', () => {
     expect(out[1]).toMatchObject({ stage: 'todo', repeat: 'weekly' })
   })
 
+  it('stamps completedAt on completion and clears it when reopened', () => {
+    const done = moveToStage([mk({ repeat: undefined })], 'a', 'done', today)
+    expect(done[0].completedAt).toBe(today.toISOString())
+    const reopened = moveToStage(done, 'a', 'todo', today)
+    expect(reopened[0].completedAt).toBeUndefined()
+  })
+
+  it('keeps the original completedAt when a done card is moved within done', () => {
+    const done = mk({ stage: 'done', repeat: undefined, completedAt: '2026-06-01T10:00:00.000Z' })
+    expect(moveToStage([done], 'a', 'done', today)[0].completedAt).toBe('2026-06-01T10:00:00.000Z')
+  })
+
   it('does not spawn again when a done card is moved within done', () => {
     const done = mk({ stage: 'done', repeat: undefined })
     expect(moveToStage([done], 'a', 'done', today)).toHaveLength(1)
