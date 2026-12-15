@@ -44,9 +44,11 @@ src/
   pages/
     TasksPage.tsx       kanban board, DnD, archive, undo, filters, backdrop state. Also contains Column, SortableCard, CardChip
     ListsPage.tsx       list sidebar and items
-    CalendarPage.tsx    month grid of cards by due date
+    CalendarPage.tsx    month grid of cards by due date (day picker plus agenda on phones)
   components/
-    Topbar.tsx          nav tabs + Focus / Export / Stats / Settings buttons
+    Topbar.tsx          nav tabs + Focus / Export / Stats / Settings buttons (icon-only, no tabs on phones)
+    BottomNav.tsx       page tabs shown at the bottom on phones
+    ActionSheet.tsx     bottom sheet of actions (the card "⋯" menu on phones)
     CardModal.tsx       create/edit card (tags, repeat, subcards, links, due date, status)
     FocusMode.tsx       daily 3-card focus overlay
     PomodoroTimer.tsx   PomodoroInline (per card) and PomodoroFloating
@@ -75,10 +77,12 @@ src/
     theme.ts            dark / light / system
     shortcuts.ts        key to action mapping, shared with the help overlay
     useFocusTrap.ts     focus trap hook for dialogs
+    useMediaQuery.ts    useMediaQuery / useIsMobile (MOBILE_QUERY, max-width 700px)
+    sheetStyles.ts      SHEET_OVERLAY / SHEET_MODAL: bottom-sheet overrides for dialogs on phones
     dueDate.ts, list.ts, listToCard.ts
   test/setup.ts         jest-dom matchers; clears localStorage after each test
   test/render.tsx       renderWithPomodoro() and makeCard() helpers
-e2e/                    Playwright smoke tests (playwright.config.ts at the root)
+e2e/                    Playwright tests. smoke.spec.ts runs on desktop Chrome, mobile.spec.ts on a Pixel 7 (see playwright.config.ts)
 public/sw.js            service worker. manifest.webmanifest and icons/ sit next to it
 ```
 
@@ -120,6 +124,9 @@ Read and write through `utils/storage.ts` (`load` never throws and can validate,
 - Moving a card to `done` must go through `moveToStage()` (drag, modal save via `upsertCard`, and Focus mode all do). It stamps `completedAt` and creates the next copy of a recurring card.
 - Every dialog needs `role="dialog"`, `aria-modal="true"`, and `useFocusTrap`. Page shortcuts stand down when `[aria-modal="true"]` or `.modal-enter` is in the DOM.
 - Use theme variables for colors (`var(--on-jade)`, `var(--jade-text)`, `var(--surface)`), not hex values, so the light theme works. Muted and faint text colors were tuned for WCAG AA contrast. Re-check if you change them.
+- **Mobile** is one breakpoint, `max-width: 700px`, read with `useIsMobile()`. Branch on it in the component, not with CSS media queries, so the markup can differ (bottom nav, stage tabs, FAB). Hover-only controls do not work on touch: give phones an always-visible control instead (the card "⋯" sheet, visible list item actions). Touch targets are at least 40px. Inputs are 16px on phones (`index.css`) so iOS does not zoom on focus. Size full-height things with `dvh`, not `vh`, and add `env(safe-area-inset-*)` padding at screen edges.
+- Stacking: `.app-shell` is the one stacking context (`isolation: isolate`). Do not add `z-index` plus `position` to a page root, or its dialogs will render under the top bar and bottom nav. Layers: top bar 10, bottom nav 20, FAB 30, dialogs 100+.
+- On touch, dragging a card needs a 220ms press (`TouchSensor`), so a normal swipe still scrolls. Buttons inside a card must stop `mousedown` and `touchstart` as well as pointer events, or pressing them starts a drag.
 - Keyboard drag-and-drop: Space picks up and drops, arrows move, Escape cancels, Enter edits. dnd-kit attaches its key listeners a tick after pickup, so e2e tests pause between presses.
 - `public/sw.js` only handles same-origin GET requests and is registered only when `import.meta.env.PROD`. Bump `CACHE` in it if you change the caching strategy.
 - `CardModal.addLink()` fetches each link's `<title>` through `https://api.allorigins.win/get?url=…`. This sends every URL the user adds to a third-party proxy. Keep this in mind for any change near it.

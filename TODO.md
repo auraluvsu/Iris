@@ -1,6 +1,6 @@
 # TODO
 
-Updated 2026-12-15. The earlier "Top 5 Pressing Items" are all done (typecheck, lint, Pomodoro double-count, link-title proxy disclosure, README). Every roadmap item below is implemented on the `feat/roadmap` branch. Each has a GitHub issue.
+Updated 2026-12-15 (mobile layout added). The earlier "Top 5 Pressing Items" are all done (typecheck, lint, Pomodoro double-count, link-title proxy disclosure, README). Every roadmap item below is implemented on the `feat/roadmap` branch. Each has a GitHub issue.
 
 Not started on purpose: #6 (Neon backend) and #7 (remove localStorage). Both need an owner decision first, since they end the local-only design.
 
@@ -28,6 +28,12 @@ Not started on purpose: #6 (Neon backend) and #7 (remove localStorage). Both nee
 - [x] **Keyboard shortcuts.** (#20) New card, open Focus, switch pages, and start or pause the timer, with a `?` help overlay.
 - [x] **Light and dark theme.** (#21) Add a theme toggle that swaps the CSS variables in `src/index.css`.
 - [x] **Installable offline PWA.** (#22) Add a manifest and a service worker so it works offline. The app has no backend, so this fits.
+
+### Mobile
+
+- [x] **Phone layout.** Under 700px: compact top bar, bottom tab bar, one board column at a time with stage tabs, a new-card button, a "⋯" action sheet per card (move, archive, delete), filters behind a toggle, dialogs as bottom sheets, a calendar day picker with an agenda, and a list tab strip. Long-press drags a card on touch. Covered by `e2e/mobile.spec.ts`.
+- [ ] Not verified on a real iOS Safari or Android device yet. The checks so far run in emulated Chromium (Pixel 7, iPhone 13 viewport). Worth a pass for the notch, the keyboard resizing the page, and the long-press drag feel.
+- [ ] Focus mode and the Archive drawer are only lightly adapted (padding and width). They work, but are not designed for phones.
 
 ## Quality and maintenance
 
