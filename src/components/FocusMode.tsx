@@ -39,7 +39,6 @@ export default function FocusMode({
 }: FocusModeProps) {
   const pom = usePomodoro();
   const overlayRef = useRef<HTMLDivElement>(null);
-  useFocusTrap(overlayRef, onClose);
 
   const todayKey = `focus-${new Date().toISOString().slice(0, 10)}`;
   const [selectedIds, setSelectedIds] = useState<string[]>(() => {
@@ -90,6 +89,7 @@ export default function FocusMode({
     setVisible(false);
     setTimeout(onClose, 350);
   };
+  useFocusTrap(overlayRef, handleClose);
 
   return (
     <div
@@ -117,7 +117,11 @@ export default function FocusMode({
             })}
           </span>
         </div>
-        <button style={s.closeBtn} onClick={handleClose}>
+        <button
+          style={s.closeBtn}
+          onClick={handleClose}
+          aria-label="Close focus mode"
+        >
           <X size={16} />
         </button>
       </div>
@@ -168,6 +172,9 @@ export default function FocusMode({
                         style={s.doneBtn}
                         onClick={() => !done && markDone(card.id)}
                         disabled={done}
+                        aria-label={
+                          done ? `${card.title} is done` : `Mark ${card.title} done`
+                        }
                       >
                         {done ? (
                           <CheckCircle2
@@ -294,12 +301,14 @@ export default function FocusMode({
                               <button
                                 style={s.pomBtn}
                                 onClick={pom.running ? pom.pause : pom.resume}
+                                aria-label={pom.running ? "Pause timer" : "Resume timer"}
                               >
                                 {pom.running ? "⏸" : "▶"}
                               </button>
                               <button
                                 style={{ ...s.pomBtn, color: "var(--urgent)" }}
                                 onClick={pom.stop}
+                                aria-label="Stop timer"
                               >
                                 ■
                               </button>
