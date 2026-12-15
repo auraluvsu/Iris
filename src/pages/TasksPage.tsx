@@ -28,6 +28,7 @@ import { getDueState, formatDue } from "../utils/dueDate";
 import { load, save, isCardArray } from "../utils/storage";
 import { insertAt } from "../utils/list";
 import { moveToStage } from "../utils/recurrence";
+import { upsertCard } from "../utils/cardOps";
 import { collectTags } from "../utils/tags";
 import TagChip from "../components/TagChip";
 import UndoToast from "../components/UndoToast";
@@ -119,17 +120,7 @@ export default function TasksPage() {
   };
 
   const saveCard = (card: Card): void => {
-    const exists = cards.find((c) => c.id === card.id);
-    if (!exists) {
-      persist([...cards, card]);
-      return;
-    }
-    // Keep the old stage while replacing the card, then move it so completing a
-    // recurring card from the modal creates its next occurrence too.
-    const replaced = cards.map((c) =>
-      c.id === card.id ? { ...card, stage: c.stage } : c,
-    );
-    persist(moveToStage(replaced, card.id, card.stage));
+    persist(upsertCard(cards, card));
   };
 
   const deleteCard = (id: string): void => {
