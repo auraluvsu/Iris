@@ -1,4 +1,8 @@
 import { useState, ReactNode, CSSProperties } from "react";
+import { load, save, isArray, isCardArray } from "../utils/storage";
+import { itemToCard } from "../utils/listToCard";
+import UndoToast from "../components/UndoToast";
+import type { Card, ListItem, TaskList } from "../types";
 import {
   Plus,
   Trash2,
@@ -7,20 +11,8 @@ import {
   Hash,
   Pencil,
   Check,
+  SquarePlus,
 } from "lucide-react";
-
-interface ListItem {
-  id: string;
-  text: string;
-  done: boolean;
-}
-
-interface TaskList {
-  id: string;
-  name: string;
-  type: "checkbox" | "bullet" | "numeric";
-  items: ListItem[];
-}
 
 interface TypeMetaItem {
   icon: ReactNode;
@@ -34,13 +26,9 @@ const TYPE_META: Record<string, TypeMetaItem> = {
 };
 
 export default function ListsPage() {
-  const [lists, setLists] = useState<TaskList[]>(() => {
-    try {
-      return JSON.parse(localStorage.getItem("lists") || "") || [];
-    } catch {
-      return [];
-    }
-  });
+  const [lists, setLists] = useState<TaskList[]>(() =>
+    load<TaskList[]>("lists", [], isArray as (v: unknown) => v is TaskList[]),
+  );
   const [activeId, setActiveId] = useState(() => lists[0]?.id || "");
   const [newListName, setNewListName] = useState("");
   const [newListType, setNewListType] = useState<
@@ -48,13 +36,30 @@ export default function ListsPage() {
   >("checkbox");
   const [creating, setCreating] = useState(false);
   const [newItem, setNewItem] = useState("");
+  const [toast, setToast] = useState<{ id: string; message: string } | null>(null);
 
   const persist = (updated: TaskList[]): void => {
     setLists(updated);
-    localStorage.setItem("lists", JSON.stringify(updated));
+    save("lists", updated);
   };
 
   const active = lists.find((l) => l.id === activeId);
+
+  // The cards page reads storage when it mounts, so writing here is enough.
+  const createCard = (item: ListItem): void => {
+    if (!active) return;
+    const card = itemToCard(item, active.name);
+    save("cards", [...load<Card[]>("cards", [], isCardArray), card]);
+    setToast({ id: card.id, message: `Added card "${card.title}"` });
+  };
+
+  const undoCreate = (): void => {
+    if (!toast) return;
+    save(
+      "cards",
+      load<Card[]>("cards", [], isCardArray).filter((c) => c.id !== toast.id),
+    );
+  };
 
   const addList = (): void => {
     if (!newListName.trim()) return;
@@ -178,7 +183,18 @@ export default function ListsPage() {
           {lists.map((l) => (
             <div
               key={l.id}
+              className="side-item"
+              role="button"
+              tabIndex={0}
+              aria-pressed={activeId === l.id}
               onClick={() => setActiveId(l.id)}
+              onKeyDown={(e) => {
+                if (e.target !== e.currentTarget) return;
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  setActiveId(l.id);
+                }
+              }}
               style={{
                 ...styles.sideItem,
                 background:
@@ -200,6 +216,7 @@ export default function ListsPage() {
                   ...(activeId === l.id ? { opacity: 1 } : {}),
                 }}
                 className="del-btn"
+                aria-label={`Delete list ${l.name}`}
                 onClick={(e) => {
                   e.stopPropagation();
                   deleteList(l.id);
@@ -242,6 +259,7 @@ export default function ListsPage() {
                   onToggle={() => toggleItem(item.id)}
                   onDelete={() => deleteItem(item.id)}
                   onRename={(text) => renameItem(item.id, text)}
+                  onCreateCard={() => createCard(item)}
                 />
               ))}
 
@@ -284,8 +302,17 @@ export default function ListsPage() {
         )}
       </main>
 
+      {toast && (
+        <UndoToast
+          key={toast.id}
+          message={toast.message}
+          onUndo={undoCreate}
+          onDismiss={() => setToast(null)}
+        />
+      )}
+
       <style>{`
-        .side-item:hover .del-btn { opacity: 1 !important; }
+        .side-item:hover .del-btn, .side-item:focus-within .del-btn { opacity: 1 !important; }
       `}</style>
     </div>
   );
@@ -298,6 +325,7 @@ interface ListItemComponentProps {
   onToggle: () => void;
   onDelete: () => void;
   onRename: (text: string) => void;
+  onCreateCard: () => void;
 }
 
 function ListItemComponent({
@@ -307,6 +335,7 @@ function ListItemComponent({
   onToggle,
   onDelete,
   onRename,
+  onCreateCard,
 }: ListItemComponentProps) {
   const [editing, setEditing] = useState(false);
   const [val, setVal] = useState(item.text);
@@ -335,6 +364,10 @@ function ListItemComponent({
       }}
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
+      onFocus={() => setHover(true)}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) setHover(false);
+      }}
     >
       {prefix}
       {editing ? (
@@ -366,12 +399,25 @@ function ListItemComponent({
       )}
       {hover && !editing && (
         <div style={styles.itemActions}>
-          <button style={styles.iconBtn} onClick={() => setEditing(true)}>
+          <button
+            style={styles.iconBtn}
+            onClick={onCreateCard}
+            title="Create card from item"
+            aria-label="Create card from item"
+          >
+            <SquarePlus size={11} />
+          </button>
+          <button
+            style={styles.iconBtn}
+            onClick={() => setEditing(true)}
+            aria-label="Rename item"
+          >
             <Pencil size={11} />
           </button>
           <button
             style={{ ...styles.iconBtn, color: "var(--urgent)" }}
             onClick={onDelete}
+            aria-label="Delete item"
           >
             <Trash2 size={11} />
           </button>
@@ -396,7 +442,7 @@ function CheckBoxComponent({ done, onToggle }: CheckBoxComponentProps) {
         borderColor: done ? "var(--jade)" : "var(--faint)",
       }}
     >
-      {done && <Check size={10} color="#0D1A13" strokeWidth={3} />}
+      {done && <Check size={10} color="var(--on-jade)" strokeWidth={3} />}
     </button>
   );
 }
@@ -469,7 +515,7 @@ const styles: Record<string, CSSProperties> = {
   saveBtn: {
     flex: 1,
     background: "var(--jade)",
-    color: "#0D1A13",
+    color: "var(--on-jade)",
     border: "none",
     borderRadius: "var(--radius)",
     padding: "7px",

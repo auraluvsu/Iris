@@ -37,6 +37,16 @@ describe('exportJSON', () => {
     expect(payload.exportedAt).toBe(new Date(2026, 5, 10, 12, 0, 0).toISOString())
   })
 
+  it('includes pomodoro sessions and settings', () => {
+    localStorage.setItem('pomodoroSessions', JSON.stringify({ '1': 3 }))
+
+    exportJSON()
+
+    const payload = JSON.parse(blobText)
+    expect(payload.pomodoroSessions).toEqual({ '1': 3 })
+    expect(payload.pomodoroSettings.workMins).toBe(25)
+  })
+
   it('falls back to empty arrays when storage is missing or corrupt', () => {
     localStorage.setItem('cards', '{not json')
 

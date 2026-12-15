@@ -1,4 +1,4 @@
-import { useState, CSSProperties, ReactNode } from "react";
+import { useState, useRef, CSSProperties, ReactNode } from "react";
 import {
   X,
   Plus,
@@ -9,8 +9,11 @@ import {
   Archive,
 } from "lucide-react";
 import { getDueState } from "../utils/dueDate";
+import { addTag } from "../utils/tags";
+import { useFocusTrap } from "../utils/useFocusTrap";
+import TagChip from "./TagChip";
 import { PomodoroInline } from "./PomodoroTimer";
-import type { Card, CardStatus, CardStage, LinkItem, Subcard } from "../types";
+import type { Card, CardStatus, CardStage, LinkItem, Recurrence, Subcard } from "../types";
 
 interface StatusOption {
   value: "urgent" | "pressing" | "lenient";
@@ -40,6 +43,8 @@ interface CardModalProps {
   onSave: (card: Card) => void;
   onClose: () => void;
   onArchive?: (id: string) => void;
+  /** Tags already used on other cards, offered as suggestions. */
+  tagSuggestions?: string[];
 }
 
 export default function CardModal({
@@ -47,7 +52,10 @@ export default function CardModal({
   onSave,
   onClose,
   onArchive,
+  tagSuggestions = [],
 }: CardModalProps) {
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(dialogRef, onClose);
   const [title, setTitle] = useState(card?.title || "");
   const [desc, setDesc] = useState(card?.desc || "");
   const [status, setStatus] = useState<CardStatus>(card?.status || "lenient");
@@ -55,6 +63,9 @@ export default function CardModal({
   const [dueDate, setDueDate] = useState(card?.dueDate || "");
   const [subcards, setSubcards] = useState<Subcard[]>(card?.subcards || []);
   const [links, setLinks] = useState<LinkItem[]>(card?.links || []);
+  const [repeat, setRepeat] = useState<Recurrence | undefined>(card?.repeat);
+  const [tags, setTags] = useState<string[]>(card?.tags || []);
+  const [newTag, setNewTag] = useState("");
   const [newSub, setNewSub] = useState("");
   const [newLink, setNewLink] = useState("");
   const [fetching, setFetching] = useState(false);
@@ -75,9 +86,16 @@ export default function CardModal({
       dueDate,
       subcards,
       links,
+      tags: addTag(tags, newTag),
+      repeat,
       id: card?.id || crypto.randomUUID(),
     });
     onClose();
+  };
+
+  const commitTag = (): void => {
+    setTags((prev) => addTag(prev, newTag));
+    setNewTag("");
   };
 
   const addSubcard = (): void => {
@@ -129,9 +147,18 @@ export default function CardModal({
       style={s.overlay}
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
-      <div style={s.modal} className="modal-enter">
+      <div
+        ref={dialogRef}
+        style={s.modal}
+        className="modal-enter"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="card-modal-title"
+      >
         <div style={s.header}>
-          <span style={s.heading}>{isEdit ? "Edit card" : "New card"}</span>
+          <span id="card-modal-title" style={s.heading}>
+            {isEdit ? "Edit card" : "New card"}
+          </span>
           <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
             {isEdit && onArchive && (
               <button
@@ -145,7 +172,7 @@ export default function CardModal({
                 <Archive size={13} /> Archive
               </button>
             )}
-            <button style={s.closeBtn} onClick={onClose}>
+            <button style={s.closeBtn} onClick={onClose} aria-label="Close">
               <X size={15} />
             </button>
           </div>
@@ -176,6 +203,43 @@ export default function CardModal({
               }
               placeholder="Optional notes…"
             />
+          </Field>
+
+          <Field label="Tags">
+            <div style={s.pills}>
+              {tags.map((t) => (
+                <TagChip key={t} tag={t}>
+                  <button
+                    style={s.tagRemove}
+                    aria-label={`Remove tag ${t}`}
+                    onClick={() => setTags((prev) => prev.filter((x) => x !== t))}
+                  >
+                    <X size={10} />
+                  </button>
+                </TagChip>
+              ))}
+            </div>
+            <input
+              value={newTag}
+              onChange={(e) => setNewTag(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === ",") {
+                  e.preventDefault();
+                  commitTag();
+                }
+              }}
+              onBlur={commitTag}
+              list="tag-suggestions"
+              style={s.input}
+              placeholder="Add a tag and press Enter"
+            />
+            <datalist id="tag-suggestions">
+              {tagSuggestions
+                .filter((t) => !tags.includes(t))
+                .map((t) => (
+                  <option key={t} value={t} />
+                ))}
+            </datalist>
           </Field>
 
           <div style={{ display: "flex", gap: 20 }}>
@@ -232,7 +296,7 @@ export default function CardModal({
                 value={dueDate}
                 onChange={(e) => setDueDate(e.target.value)}
                 style={
-                  { ...s.input, flex: 1, colorScheme: "dark" } as CSSProperties
+                  { ...s.input, flex: 1 } as CSSProperties
                 }
               />
               {dueDate && (
@@ -245,6 +309,29 @@ export default function CardModal({
                   </button>
                 </>
               )}
+            </div>
+          </Field>
+
+          <Field label="Repeat">
+            <div style={s.pills}>
+              {([undefined, "daily", "weekly", "monthly"] as const).map((r) => (
+                <button
+                  key={r ?? "none"}
+                  aria-pressed={repeat === r}
+                  onClick={() => setRepeat(r)}
+                  style={{
+                    ...s.pill,
+                    borderColor: repeat === r ? "var(--jade)" : "var(--border)",
+                    color: repeat === r ? "var(--jade)" : "var(--muted)",
+                    background:
+                      repeat === r
+                        ? "color-mix(in srgb, var(--jade) 12%, transparent)"
+                        : "transparent",
+                  }}
+                >
+                  {r ? r[0].toUpperCase() + r.slice(1) : "Never"}
+                </button>
+              ))}
             </div>
           </Field>
 
@@ -265,6 +352,9 @@ export default function CardModal({
                 <div key={sub.id} style={s.subRow}>
                   <button
                     onClick={() => toggleSubcard(sub.id)}
+                    role="checkbox"
+                    aria-checked={sub.done}
+                    aria-label={sub.title}
                     style={{
                       ...s.checkbox,
                       background: sub.done ? "var(--jade)" : "transparent",
@@ -274,7 +364,7 @@ export default function CardModal({
                     {sub.done && (
                       <span
                         style={{
-                          color: "#0D1A13",
+                          color: "var(--on-jade)",
                           fontSize: 10,
                           fontWeight: 700,
                         }}
@@ -294,6 +384,7 @@ export default function CardModal({
                   </span>
                   <button
                     style={s.iconBtn}
+                    aria-label={`Remove subcard ${sub.title}`}
                     onClick={() => deleteSubcard(sub.id)}
                   >
                     <Trash2 size={11} />
@@ -314,7 +405,7 @@ export default function CardModal({
                   }
                   placeholder="Add subcard…"
                 />
-                <button style={s.addBtn} onClick={addSubcard}>
+                <button style={s.addBtn} onClick={addSubcard} aria-label="Add subcard">
                   <Plus size={13} />
                 </button>
               </div>
@@ -347,7 +438,11 @@ export default function CardModal({
                   >
                     <ExternalLink size={11} />
                   </a>
-                  <button style={s.iconBtn} onClick={() => deleteLink(lnk.id)}>
+                  <button
+                    style={s.iconBtn}
+                    aria-label={`Remove link ${lnk.title}`}
+                    onClick={() => deleteLink(lnk.id)}
+                  >
                     <Trash2 size={11} />
                   </button>
                 </div>
@@ -367,7 +462,12 @@ export default function CardModal({
                   placeholder="Paste URL and press Enter…"
                   disabled={fetching}
                 />
-                <button style={s.addBtn} onClick={addLink} disabled={fetching}>
+                <button
+                  style={s.addBtn}
+                  onClick={addLink}
+                  disabled={fetching}
+                  aria-label="Add link"
+                >
                   {fetching ? (
                     <Loader
                       size={13}
@@ -506,6 +606,14 @@ const s: Record<string, CSSProperties> = {
     width: "100%",
   },
   pills: { display: "flex", gap: 6, flexWrap: "wrap" },
+  tagRemove: {
+    background: "none",
+    border: "none",
+    color: "inherit",
+    padding: 0,
+    display: "flex",
+    cursor: "pointer",
+  },
   pill: {
     display: "flex",
     alignItems: "center",
@@ -615,7 +723,7 @@ const s: Record<string, CSSProperties> = {
   },
   saveBtn: {
     background: "var(--jade)",
-    color: "#0D1A13",
+    color: "var(--on-jade)",
     border: "none",
     borderRadius: "var(--radius)",
     padding: "7px 17px",

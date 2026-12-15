@@ -1,41 +1,49 @@
-# Top 5 Pressing Items
+# TODO
 
-Checked against the repo on 2026-10-28. Verification commands are in each item.
+Updated 2026-12-15. The earlier "Top 5 Pressing Items" are all done (typecheck, lint, Pomodoro double-count, link-title proxy disclosure, README). Every roadmap item below is implemented on the `feat/roadmap` branch. Each has a GitHub issue.
 
-- [x] **1. Make `npm run typecheck` pass.** It currently fails with 3 errors, all from `JSON.parse(localStorage.getItem(...))` receiving `string | null`:
-  - `src/App.tsx:19` and `src/App.tsx:27`
-  - `src/components/FocusMode.tsx:32`
+Not started on purpose: #6 (Neon backend) and #7 (remove localStorage). Both need an owner decision first, since they end the local-only design.
 
-  The build does not catch this because `vite build` skips typechecking. Fix by using `?? ''` or a shared `load()` helper like the one in `TasksPage.tsx`.
-  *Verify:* `npm run typecheck` exits 0.
+## Features
 
-- [x] **2. Make `npm run lint` pass.** It currently reports 9 errors:
-  - `no-empty` in `src/App.tsx:23` and `src/components/FocusMode.tsx:34`. Add a comment or handle the error.
-  - `no-explicit-any` in `src/pages/TasksPage.tsx` at lines 177, 182, 185, 451, and 452. Replace with `CardStage`, `DragEndEvent`, or proper types.
-  - `react-refresh/only-export-components` in `src/components/BackdropPicker.tsx:10` (`BACKDROPS`) and `src/utils/pomodoroContext.tsx:101` (`usePomodoro`). Move these to a separate module.
+### Cards board
 
-  *Verify:* `npm run lint` exits 0.
+- [x] **Search and filter cards.** (#9) Text search plus filters for status (`urgent` / `pressing` / `lenient`), stage, and due state. Filtering is client-side over the `cards` array.
+- [x] **Tags on cards.** (#10) Free-form colored tags on a card, with a tag filter. Needs a `tags: string[]` field in `types.ts`, and updates to `exportData.ts` and `CardModal.tsx`.
+- [x] **Recurring cards.** (#11) Repeat daily, weekly, or monthly. When a recurring card is moved to `done`, create the next one with the new due date.
+- [x] **Undo for archive and delete.** (#12) Show a short-lived toast with an Undo action instead of acting immediately.
+- [x] **Calendar view.** (#13) A month view of cards by due date, as a third page next to Cards and Lists.
+- [x] **Convert a list item to a card.** (#14) An action on a `ListsPage` item that creates a card from it.
 
-- [ ] **3. Check the Pomodoro session counter for a double-count bug.** In `src/utils/pomodoroContext.tsx`, `tick()` calls `setPhase` and `setCardId` (and then `setSessions`) inside other state updaters. React can run updaters twice in StrictMode (dev), which could inflate `sessions[cardId]`. Suspected, not yet reproduced.
-  - Reproduce: add a Vitest test that starts a card, advances fake timers by 25 minutes, and checks `sessions`. Run it under `<StrictMode>`.
-  - Fix: compute the next phase and counts from the current values, and don't call setters from inside updaters.
+### Focus and Pomodoro
 
-- [x] **4. Stop sending user-entered URLs to a third-party proxy, or disclose it.** `src/components/CardModal.tsx` (`addLink`, ~line 108) fetches `https://api.allorigins.win/get?url=…` to read each link's `<title>`. Every link the user adds goes to that service.
-  - Options: (a) remove the title fetch and let the user type a title; (b) keep it but add a clear note in the UI and README; (c) move it behind a user opt-in.
-  - Decide with the owner first. It changes behavior.
+- [x] **Persist Pomodoro sessions.** (#15) `sessions` is in-memory only, so counts reset on reload. Store them under a new localStorage key and include them in the export.
+- [x] **Configurable Pomodoro durations.** (#16) Let the user set work and break lengths (currently fixed at 25/5) and a long break every 4 sessions.
+- [x] **Alert when a Pomodoro phase ends.** (#17) A sound and an optional browser notification, both opt-in.
+- [x] **Weekly stats.** (#18) Cards completed per day and Pomodoro sessions per card, shown in a small review panel.
 
-- [x] **5. Update the README, which describes features that no longer exist.** It still documents:
-  - the password gate and `VITE_APP_PASSWORD` (removed in commit `8c8ab31`)
-  - the default password `"breath"`
-  - `PasswordGate.jsx`, `CardModal.jsx`, and other `.jsx` filenames (the code is `.tsx`)
-  - the project name `task-tracker` and `git clone <repository-url>` placeholders
-  - "Lazy loading via code splitting" and "Module Federation", which are not in `vite.config.ts`
+### App-wide
 
-  Rewrite the Usage, Setup, and Project Structure sections to match the code. Remove the password references.
-  *Verify:* every file path in the README exists under `src/`.
+- [x] **Import JSON.** (#19) The counterpart to Export. Validate the shape and ask whether to merge or replace.
+- [x] **Keyboard shortcuts.** (#20) New card, open Focus, switch pages, and start or pause the timer, with a `?` help overlay.
+- [x] **Light and dark theme.** (#21) Add a theme toggle that swaps the CSS variables in `src/index.css`.
+- [x] **Installable offline PWA.** (#22) Add a manifest and a service worker so it works offline. The app has no backend, so this fits.
 
-## Not in the top 5, but noticed
+## Quality and maintenance
 
-- `npm run test:e2e` calls `playwright test`, but there is no `playwright.config.*` and no e2e tests.
-- Only `src/utils/` has tests. Components and the Pomodoro context are untested.
-- `.gitignore` covers `dist/`, and `dist/` is not tracked. The `dist/` directory is still present locally.
+- [x] **Accessibility pass.** (#23) Keyboard drag-and-drop for cards (`@dnd-kit` keyboard sensor), labels on icon buttons, focus trapping in modals, and a check of color contrast over the photo backdrops.
+- [x] **Storage helper with validation and versioning.** (#24) Replace the scattered `JSON.parse(localStorage...)` calls with one `load()` / `save()` module that validates shapes and stores a schema version. This is also a good first step for #6 and #7.
+- [x] **Component tests.** (#25) Only `src/utils/` has tests. Add React Testing Library tests for `CardModal`, `FocusMode`, and the Pomodoro UI.
+- [x] **Playwright e2e setup.** (#26) `npm run test:e2e` calls `playwright test`, but there is no config or test. Add a config and a smoke test (create card, drag it, archive it).
+- [x] **CI workflow.** (#27) A GitHub Action that runs `typecheck`, `lint`, and `test` on pull requests.
+- [x] **Docs follow-ups.** (#28) Remove the now-fixed Pomodoro StrictMode warning from `CLAUDE.md` Gotchas, and document the new features as they land.
+
+## Noticed while building these
+
+- `README.md` still describes the old app. Rewrite it for the current feature set, including the Calendar page, Settings, shortcuts, and offline use.
+- Focus mode keys the day with `new Date().toISOString().slice(0, 10)`, which is the UTC date. West of UTC, "today" rolls over in the evening. Use a local date string (`toDateString` in `utils/recurrence.ts`).
+- The Pomodoro timer counts with `setInterval(…, 1000)`. Browsers throttle timers in background tabs, so the countdown can run slow. Store an end timestamp and derive `remaining` from it.
+- The service worker does not cache the Google Fonts stylesheet (cross-origin), so offline the app falls back to system fonts. Self-hosting the fonts would fix it.
+- `SCHEMA_VERSION` is stamped but there is no migration path yet. Add one before the first breaking change to a stored shape.
+- Cards completed before `completedAt` existed are not counted in the weekly stats.
+- `public/` holds full-size `*-unsplash.jpg` originals next to the `backdrops/*.webp` the app uses. They look unused and are large.

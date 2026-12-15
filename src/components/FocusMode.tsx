@@ -1,4 +1,4 @@
-import { useState, useEffect, CSSProperties } from "react";
+import { useState, useEffect, useRef, CSSProperties } from "react";
 import {
   X,
   Plus,
@@ -8,7 +8,9 @@ import {
   ChevronDown,
 } from "lucide-react";
 import { getDueState, formatDue } from "../utils/dueDate";
+import { load, save, isArray } from "../utils/storage";
 import { usePomodoro } from "../types.constants.ts";
+import { useFocusTrap } from "../utils/useFocusTrap";
 import type { Card } from "../types";
 
 interface StatusMeta {
@@ -36,17 +38,12 @@ export default function FocusMode({
   onCardDone,
 }: FocusModeProps) {
   const pom = usePomodoro();
+  const overlayRef = useRef<HTMLDivElement>(null);
 
   const todayKey = `focus-${new Date().toISOString().slice(0, 10)}`;
   const [selectedIds, setSelectedIds] = useState<string[]>(() => {
-    try {
-      const saved: string = JSON.parse(localStorage.getItem(todayKey) ?? "");
-      if (Array.isArray(saved))
-        return saved.filter((id) => cards.find((c) => c.id === id));
-    } catch {
-      throw new Error("Error with focus mode");
-    }
-    return [];
+    const saved = load<string[]>(todayKey, [], isArray as (v: unknown) => v is string[]);
+    return saved.filter((id) => cards.find((c) => c.id === id));
   });
   const [picking, setPicking] = useState(selectedIds.length === 0);
   const [completedIds, setCompleted] = useState<string[]>(() =>
@@ -62,7 +59,7 @@ export default function FocusMode({
   }, []);
 
   useEffect(() => {
-    localStorage.setItem(todayKey, JSON.stringify(selectedIds));
+    save(todayKey, selectedIds);
   }, [selectedIds, todayKey]);
 
   const focusCards = selectedIds
@@ -92,9 +89,14 @@ export default function FocusMode({
     setVisible(false);
     setTimeout(onClose, 350);
   };
+  useFocusTrap(overlayRef, handleClose);
 
   return (
     <div
+      ref={overlayRef}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Focus mode"
       style={{
         ...s.overlay,
         opacity: visible ? 1 : 0,
@@ -115,7 +117,11 @@ export default function FocusMode({
             })}
           </span>
         </div>
-        <button style={s.closeBtn} onClick={handleClose}>
+        <button
+          style={s.closeBtn}
+          onClick={handleClose}
+          aria-label="Close focus mode"
+        >
           <X size={16} />
         </button>
       </div>
@@ -149,9 +155,7 @@ export default function FocusMode({
                   const due = getDueState(card.dueDate);
                   const isTimer = pom.cardId === card.id;
                   const progress = isTimer
-                    ? 1 -
-                      pom.remaining /
-                        (pom.phase === "work" ? pom.WORK_SECS : pom.BREAK_SECS)
+                    ? 1 - pom.remaining / pom.phaseTotal
                     : 0;
                   const circ = 2 * Math.PI * 10;
 
@@ -168,6 +172,9 @@ export default function FocusMode({
                         style={s.doneBtn}
                         onClick={() => !done && markDone(card.id)}
                         disabled={done}
+                        aria-label={
+                          done ? `${card.title} is done` : `Mark ${card.title} done`
+                        }
                       >
                         {done ? (
                           <CheckCircle2
@@ -294,12 +301,14 @@ export default function FocusMode({
                               <button
                                 style={s.pomBtn}
                                 onClick={pom.running ? pom.pause : pom.resume}
+                                aria-label={pom.running ? "Pause timer" : "Resume timer"}
                               >
                                 {pom.running ? "⏸" : "▶"}
                               </button>
                               <button
                                 style={{ ...s.pomBtn, color: "var(--urgent)" }}
                                 onClick={pom.stop}
+                                aria-label="Stop timer"
                               >
                                 ■
                               </button>
@@ -604,7 +613,7 @@ const s: Record<string, CSSProperties> = {
   closeDoneBtn: {
     marginTop: 8,
     background: "var(--jade)",
-    color: "#0D1A13",
+    color: "var(--on-jade)",
     border: "none",
     borderRadius: "var(--radius)",
     padding: "10px 24px",

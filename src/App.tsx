@@ -1,41 +1,78 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import "./index.css";
-import Topbar from "./components/Topbar";
+import Topbar, { type Page } from "./components/Topbar";
 import TasksPage from "./pages/TasksPage";
 import ListsPage from "./pages/ListsPage";
+import CalendarPage from "./pages/CalendarPage";
 import FocusMode from "./components/FocusMode";
+import SettingsModal from "./components/SettingsModal";
+import StatsPanel from "./components/StatsPanel";
+import ShortcutsHelp from "./components/ShortcutsHelp";
+import { isOverlayOpen, keyInfo, shortcutAction } from "./utils/shortcuts";
+import { usePomodoro } from "./types.constants";
 import { PomodoroFloating } from "./components/PomodoroTimer";
 import { PomodoroProvider } from "./utils/pomodoroContext";
+import { load, save, isCardArray } from "./utils/storage";
+import { moveToStage } from "./utils/recurrence";
 import type { Card } from "./types";
 
 function Dashboard() {
-  const [page, setPage] = useState<"tasks" | "lists">("tasks");
+  const [page, setPage] = useState<Page>("tasks");
   const [focusOpen, setFocusOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [statsOpen, setStatsOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const pom = usePomodoro();
   const [visible, setVisible] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
 
   const handleFocusDone = (cardId: string): void => {
-    try {
-      const cards = JSON.parse(localStorage.getItem("cards") ?? "") as
-        | Card[]
-        | [];
-      const updated = cards.map((c) =>
-        c.id === cardId ? { ...c, stage: "done" as const } : c,
-      );
-      localStorage.setItem("cards", JSON.stringify(updated));
-      setReloadKey((k) => k + 1);
-    } catch {
-      throw new Error("Error handling focus done");
-    }
+    const cards = load<Card[]>("cards", [], isCardArray);
+    save("cards", moveToStage(cards, cardId, "done"));
+    setReloadKey((k) => k + 1);
   };
 
-  const getLiveCards = (): Card[] => {
-    try {
-      return JSON.parse(localStorage.getItem("cards") ?? "");
-    } catch {
-      return [];
-    }
-  };
+  const getLiveCards = (): Card[] => load<Card[]>("cards", [], isCardArray);
+
+  useEffect(() => {
+    const handler = (e: KeyboardEvent): void => {
+      const action = shortcutAction(keyInfo(e));
+      if (!action || action === "new-card") return; // new-card is handled by the board
+      if (focusOpen || settingsOpen || statsOpen || helpOpen || isOverlayOpen()) return;
+      e.preventDefault();
+      switch (action) {
+        case "focus":
+          setFocusOpen(true);
+          break;
+        case "settings":
+          setSettingsOpen(true);
+          break;
+        case "help":
+          setHelpOpen(true);
+          break;
+        case "page-tasks":
+          setPage("tasks");
+          break;
+        case "page-lists":
+          setPage("lists");
+          break;
+        case "page-calendar":
+          setPage("calendar");
+          break;
+        case "timer-toggle":
+          if (pom.cardId) (pom.running ? pom.pause : pom.resume)();
+          break;
+        case "search":
+          setPage("tasks");
+          // The cards page mounts on the next commit, so focus once it is in the DOM.
+          requestAnimationFrame(() => searchRef.current?.focus());
+          break;
+      }
+    };
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, [focusOpen, settingsOpen, statsOpen, helpOpen, pom]);
 
   useEffect(() => {
     requestAnimationFrame(() => setTimeout(() => setVisible(true), 30));
@@ -56,9 +93,16 @@ function Dashboard() {
         page={page}
         setPage={setPage}
         onFocus={() => setFocusOpen(true)}
+        onSettings={() => setSettingsOpen(true)}
+        onStats={() => setStatsOpen(true)}
       />
-      {page === "tasks" ? <TasksPage key={reloadKey} /> : <ListsPage />}
+      {page === "tasks" && <TasksPage key={reloadKey} searchRef={searchRef} />}
+      {page === "lists" && <ListsPage />}
+      {page === "calendar" && <CalendarPage key={reloadKey} />}
       <PomodoroFloating />
+      {helpOpen && <ShortcutsHelp onClose={() => setHelpOpen(false)} />}
+      {statsOpen && <StatsPanel onClose={() => setStatsOpen(false)} />}
+      {settingsOpen && <SettingsModal onClose={() => setSettingsOpen(false)} />}
       {focusOpen && (
         <FocusMode
           cards={getLiveCards()}

@@ -1,4 +1,6 @@
 import type { Card } from '../types'
+import { load, isCardArray, isArray } from './storage'
+import { loadSessions, loadSettings, type PomodoroSettings, type Sessions } from './pomodoroSettings'
 
 interface ExportPayload {
   exportedAt: string
@@ -6,15 +8,17 @@ interface ExportPayload {
   cards: Card[]
   archived: Card[]
   lists: unknown[]
+  pomodoroSessions: Sessions
+  pomodoroSettings: PomodoroSettings
 }
 
 /**
  * Collects all app data from localStorage and triggers a JSON download.
  */
 export function exportJSON(): void {
-  const cards = safeLoad<Card[]>('cards', [])
-  const archived = safeLoad<Card[]>('archived', [])
-  const lists = safeLoad<unknown[]>('lists', [])
+  const cards = load<Card[]>('cards', [], isCardArray)
+  const archived = load<Card[]>('archived', [], isCardArray)
+  const lists = load<unknown[]>('lists', [], isArray)
 
   const payload: ExportPayload = {
     exportedAt: new Date().toISOString(),
@@ -22,6 +26,8 @@ export function exportJSON(): void {
     cards,
     archived,
     lists,
+    pomodoroSessions: loadSessions(),
+    pomodoroSettings: loadSettings(),
   }
 
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' })
@@ -31,10 +37,6 @@ export function exportJSON(): void {
   a.download = `dashboard-export-${formatDateStamp()}.json`
   a.click()
   URL.revokeObjectURL(url)
-}
-
-function safeLoad<T>(key: string, fallback: T): T {
-  try { return JSON.parse(localStorage.getItem(key) ?? '') ?? fallback } catch { return fallback }
 }
 
 function formatDateStamp(): string {

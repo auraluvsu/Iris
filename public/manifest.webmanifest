@@ -1,0 +1,15 @@
+{
+  "name": "Iris",
+  "short_name": "Iris",
+  "description": "A local-first task board with focus mode and a Pomodoro timer.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#1C1F1E",
+  "theme_color": "#1C1F1E",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

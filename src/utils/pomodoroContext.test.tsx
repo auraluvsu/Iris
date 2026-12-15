@@ -2,7 +2,10 @@ import { StrictMode, ReactNode } from "react";
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PomodoroProvider } from "./pomodoroContext";
+import { alertPhaseEnd } from "./pomodoroAlerts";
 import { usePomodoro } from "../types.constants";
+
+vi.mock("./pomodoroAlerts", () => ({ alertPhaseEnd: vi.fn() }));
 
 const wrapper = ({ children }: { children: ReactNode }) => (
   <StrictMode>
@@ -38,5 +41,110 @@ describe("PomodoroProvider", () => {
     expect(result.current.sessions["card-1"]).toBe(1);
     expect(result.current.phase).toBe("work");
     expect(result.current.remaining).toBe(25 * 60);
+  });
+});
+
+describe("PomodoroProvider persistence", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("saves completed sessions and restores them on the next mount", () => {
+    const first = renderHook(() => usePomodoro(), { wrapper });
+    act(() => first.result.current.start("card-1", "Card"));
+    act(() => {
+      vi.advanceTimersByTime(25 * 60 * 1000);
+    });
+    first.unmount();
+    expect(JSON.parse(localStorage.getItem("pomodoroSessions") ?? "{}")).toEqual({ "card-1": 1 });
+
+    const second = renderHook(() => usePomodoro(), { wrapper });
+    expect(second.result.current.sessions["card-1"]).toBe(1);
+  });
+});
+
+describe("PomodoroProvider settings", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("uses custom work and break lengths", () => {
+    const { result } = renderHook(() => usePomodoro(), { wrapper });
+    act(() => result.current.updateSettings({ workMins: 1, breakMins: 2 }));
+    act(() => result.current.start("card-1", "Card"));
+    expect(result.current.remaining).toBe(60);
+    act(() => {
+      vi.advanceTimersByTime(60 * 1000);
+    });
+    expect(result.current.phase).toBe("break");
+    expect(result.current.remaining).toBe(120);
+    expect(result.current.phaseTotal).toBe(120);
+  });
+
+  it("takes a long break after every Nth session", () => {
+    const { result } = renderHook(() => usePomodoro(), { wrapper });
+    act(() =>
+      result.current.updateSettings({
+        workMins: 1,
+        breakMins: 1,
+        longBreakMins: 3,
+        longBreakEvery: 2,
+      }),
+    );
+    act(() => result.current.start("card-1", "Card"));
+    act(() => {
+      vi.advanceTimersByTime(60 * 1000); // work 1 done
+    });
+    expect(result.current.remaining).toBe(60); // short break
+    act(() => {
+      vi.advanceTimersByTime(2 * 60 * 1000); // break + work 2
+    });
+    expect(result.current.phase).toBe("break");
+    expect(result.current.remaining).toBe(180); // long break
+    expect(result.current.sessions["card-1"]).toBe(2);
+  });
+
+  it("keeps the length of a running phase when settings change", () => {
+    const { result } = renderHook(() => usePomodoro(), { wrapper });
+    act(() => result.current.start("card-1", "Card"));
+    act(() => result.current.updateSettings({ workMins: 10 }));
+    expect(result.current.remaining).toBe(25 * 60);
+  });
+
+  it("persists settings", () => {
+    const { result } = renderHook(() => usePomodoro(), { wrapper });
+    act(() => result.current.updateSettings({ workMins: 40 }));
+    expect(JSON.parse(localStorage.getItem("pomodoroSettings") ?? "{}").workMins).toBe(40);
+  });
+});
+
+describe("PomodoroProvider alerts", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.mocked(alertPhaseEnd).mockClear();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("alerts once at the end of each phase", () => {
+    const { result } = renderHook(() => usePomodoro(), { wrapper });
+    act(() => result.current.start("card-1", "My card"));
+    act(() => {
+      vi.advanceTimersByTime(25 * 60 * 1000);
+    });
+    expect(alertPhaseEnd).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(alertPhaseEnd).mock.calls[0].slice(0, 2)).toEqual(["work", "My card"]);
+    act(() => {
+      vi.advanceTimersByTime(5 * 60 * 1000);
+    });
+    expect(alertPhaseEnd).toHaveBeenCalledTimes(2);
+    expect(vi.mocked(alertPhaseEnd).mock.calls[1][0]).toBe("break");
   });
 });

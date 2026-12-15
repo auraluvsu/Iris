@@ -1,8 +1,9 @@
-import { useState, useMemo, useRef, useEffect, CSSProperties } from "react";
+import { useState, useMemo, useRef, useEffect, CSSProperties, RefObject } from "react";
 import {
   DndContext,
   DragOverlay,
   PointerSensor,
+  KeyboardSensor,
   useSensor,
   useSensors,
   closestCorners,
@@ -16,20 +17,37 @@ import {
   verticalListSortingStrategy,
   useSortable,
   arrayMove,
+  sortableKeyboardCoordinates,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { Plus, Trash2, Link, Layers, Palette, Archive } from "lucide-react";
+import { Plus, Trash2, Link, Layers, Palette, Archive, Repeat } from "lucide-react";
 import CardModal from "../components/CardModal";
 import BackdropPicker from "../components/BackdropPicker";
 import BackdropLayers from "../components/BackdropLayers";
 import { BACKDROPS } from "../types.constants";
 import ArchiveDrawer from "../components/ArchiveDrawer";
 import { getDueState, formatDue } from "../utils/dueDate";
+import { load, save, isCardArray } from "../utils/storage";
+import { insertAt } from "../utils/list";
+import { moveToStage } from "../utils/recurrence";
+import { upsertCard } from "../utils/cardOps";
+import { collectTags } from "../utils/tags";
+import { isOverlayOpen, keyInfo, shortcutAction } from "../utils/shortcuts";
+import TagChip from "../components/TagChip";
+import UndoToast from "../components/UndoToast";
+import FilterBar from "../components/FilterBar";
+import { EMPTY_FILTERS, filterCards, type CardFilters } from "../utils/filterCards";
 import type { Card, CardStage } from "../types";
 import { SyntheticListenerMap } from "@dnd-kit/core/dist/hooks/utilities";
 
 interface ModalState {
   card?: Partial<Card>;
+}
+
+interface UndoState {
+  id: number;
+  message: string;
+  undo: () => void;
 }
 
 interface PrevStageRef {
@@ -69,17 +87,14 @@ const STAGE_META: Record<string, StageMeta> = {
 
 const STAGES = ["todo", "inprogress", "done"] as const;
 
-function load<T>(key: string, fallback: T): T {
-  try {
-    return JSON.parse(localStorage.getItem(key) ?? "") ?? fallback;
-  } catch {
-    return fallback;
-  }
+interface TasksPageProps {
+  /** Lets the app-level "s" shortcut focus the search box. */
+  searchRef?: RefObject<HTMLInputElement | null>;
 }
 
-export default function TasksPage() {
-  const [cards, setCards] = useState<Card[]>(() => load("cards", []));
-  const [archived, setArchived] = useState<Card[]>(() => load("archived", []));
+export default function TasksPage({ searchRef }: TasksPageProps) {
+  const [cards, setCards] = useState<Card[]>(() => load("cards", [], isCardArray));
+  const [archived, setArchived] = useState<Card[]>(() => load("archived", [], isCardArray));
   const [modal, setModal] = useState<ModalState | null>(null);
   const [backdropId, setBackdropId] = useState(() =>
     load("backdropId", "default"),
@@ -88,39 +103,60 @@ export default function TasksPage() {
   const [showArchive, setShowArchive] = useState(false);
   const [activeCard, setActiveCard] = useState<Card | null>(null);
   const [doneFlash, setDoneFlash] = useState<string | null>(null);
+  const [filters, setFilters] = useState<CardFilters>(EMPTY_FILTERS);
+  const [undoState, setUndoState] = useState<UndoState | null>(null);
   const prevStageRef = useRef<PrevStageRef>({});
+  // Undo runs later, so it reads the latest lists through refs instead of a stale closure.
+  const cardsRef = useRef(cards);
+  const archivedRef = useRef(archived);
+  useEffect(() => {
+    cardsRef.current = cards;
+    archivedRef.current = archived;
+  }, [cards, archived]);
 
   const persist = (updated: Card[]): void => {
     setCards(updated);
-    localStorage.setItem("cards", JSON.stringify(updated));
+    save("cards", updated);
   };
   const persistAr = (updated: Card[]): void => {
     setArchived(updated);
-    localStorage.setItem("archived", JSON.stringify(updated));
+    save("archived", updated);
   };
   const persistBd = (id: string): void => {
     setBackdropId(id);
-    localStorage.setItem("backdropId", JSON.stringify(id));
+    save("backdropId", id);
   };
 
   const saveCard = (card: Card): void => {
-    const exists = cards.find((c) => c.id === card.id);
-    persist(
-      exists
-        ? cards.map((c) => (c.id === card.id ? card : c))
-        : [...cards, card],
-    );
+    persist(upsertCard(cards, card));
   };
 
   const deleteCard = (id: string): void => {
+    const index = cards.findIndex((c) => c.id === id);
+    const card = cards[index];
+    if (!card) return;
     persist(cards.filter((c) => c.id !== id));
+    setUndoState({
+      id: Date.now(),
+      message: `Deleted "${card.title}"`,
+      undo: () => persist(insertAt(cardsRef.current, card, index)),
+    });
   };
 
   const archiveCard = (id: string): void => {
-    const card = cards.find((c) => c.id === id);
+    const index = cards.findIndex((c) => c.id === id);
+    const card = cards[index];
     if (!card) return;
     persistAr([{ ...card, archivedAt: new Date().toISOString() }, ...archived]);
     persist(cards.filter((c) => c.id !== id));
+    setUndoState({
+      id: Date.now(),
+      message: `Archived "${card.title}"`,
+      undo: () => {
+        persistAr(archivedRef.current.filter((c) => c.id !== id));
+        persist(insertAt(cardsRef.current, card, index));
+      },
+    });
   };
 
   const restoreCard = (id: string): void => {
@@ -137,29 +173,36 @@ export default function TasksPage() {
 
   useEffect(() => {
     const handler = (e: KeyboardEvent): void => {
-      if (modal !== null) return;
-      if (["INPUT", "TEXTAREA"].includes((e.target as HTMLElement).tagName))
-        return;
-      if (e.key === "/") {
+      if (modal !== null || showBdrop || showArchive || isOverlayOpen()) return;
+      if (shortcutAction(keyInfo(e)) === "new-card") {
         e.preventDefault();
         setModal({});
       }
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
-  }, [modal]);
+  }, [modal, showBdrop, showArchive]);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
+    // Space picks up and drops a card, arrows move it, Escape cancels.
+    // Enter is left free so it can open the card for editing.
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+      keyboardCodes: { start: ["Space"], cancel: ["Escape"], end: ["Space"] },
+    }),
   );
+
+  const visibleCards = useMemo(() => filterCards(cards, filters), [cards, filters]);
+  const allTags = useMemo(() => collectTags(cards), [cards]);
 
   const cardsByStage = useMemo(() => {
     const m: Record<string, Card[]> = {};
     STAGES.forEach((s) => {
-      m[s] = cards.filter((c) => c.stage === s);
+      m[s] = visibleCards.filter((c) => c.stage === s);
     });
     return m;
-  }, [cards]);
+  }, [visibleCards]);
 
   const handleDragStart = ({ active }: DragStartEvent): void => {
     const card = cards.find((c) => c.id === active.id);
@@ -181,9 +224,7 @@ export default function TasksPage() {
       ? overId
       : (cards.find((c) => c.id === overId)?.stage ?? card.stage);
 
-    let updated = cards.map((c) =>
-      c.id === activeId ? { ...c, stage: targetStage as CardStage } : c,
-    );
+    let updated = moveToStage(cards, activeId, targetStage as CardStage);
 
     if (!STAGES.includes(overId as CardStage)) {
       const stageCards = updated.filter((c) => c.stage === targetStage);
@@ -246,6 +287,15 @@ export default function TasksPage() {
         </div>
       </div>
 
+      <FilterBar
+        filters={filters}
+        onChange={setFilters}
+        tags={allTags}
+        matchCount={visibleCards.length}
+        totalCount={cards.length}
+        searchRef={searchRef}
+      />
+
       <div style={s.legend}>
         {Object.entries(STATUS_META).map(([k, v]) => (
           <div key={k} style={s.legendItem}>
@@ -286,13 +336,19 @@ export default function TasksPage() {
             color: "var(--faint)",
           }}
         >
-          press / to quick-add
+          press / to quick-add · ? for shortcuts
         </div>
       </div>
 
       <DndContext
         sensors={sensors}
         collisionDetection={closestCorners}
+        accessibility={{
+          screenReaderInstructions: {
+            draggable:
+              "Press Space to pick up this card, the arrow keys to move it between cards and columns, and Space again to drop it. Press Escape to cancel. Press Enter to edit the card.",
+          },
+        }}
         onDragStart={handleDragStart}
         onDragEnd={handleDragEnd}
       >
@@ -321,6 +377,15 @@ export default function TasksPage() {
           onSave={saveCard}
           onClose={() => setModal(null)}
           onArchive={archiveCard}
+          tagSuggestions={allTags}
+        />
+      )}
+      {undoState && (
+        <UndoToast
+          key={undoState.id}
+          message={undoState.message}
+          onUndo={undoState.undo}
+          onDismiss={() => setUndoState(null)}
         />
       )}
       {showBdrop && (
@@ -467,6 +532,7 @@ function CardChip({
   overlay,
 }: CardChipProps) {
   const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
   const pointerDown = useRef<{ x: number; y: number } | null>(null);
 
   const sm = STATUS_META[card.status] || STATUS_META.lenient;
@@ -502,8 +568,20 @@ function CardChip({
       onMouseLeave={() => setHovered(false)}
       onPointerDown={handlePointerDown}
       onPointerUp={handlePointerUp}
+      onFocus={() => setFocused(true)}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) setFocused(false);
+      }}
       {...dragListeners}
       {...dragAttributes}
+      onKeyDown={(e) => {
+        dragListeners?.onKeyDown?.(e);
+        // Only the card itself, not the buttons inside it.
+        if (e.key === "Enter" && e.target === e.currentTarget && !overlay) {
+          e.preventDefault();
+          onEdit?.(card);
+        }
+      }}
     >
       <div style={s.cardTop}>
         <span style={{ ...s.badge, background: sm.bg, color: sm.color }}>
@@ -516,10 +594,11 @@ function CardChip({
               style={{ ...s.dueDot, background: due.color }}
             />
           )}
-          {hovered && !overlay && (
+          {(hovered || focused) && !overlay && (
             <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
               <button
                 title="Delete"
+                aria-label={`Delete ${card.title}`}
                 style={{ ...s.iconBtn, color: "var(--urgent)", padding: 5 }}
                 onPointerDown={(e) => e.stopPropagation()}
                 onPointerUp={(e) => e.stopPropagation()}
@@ -532,6 +611,7 @@ function CardChip({
               </button>
               <button
                 title="Archive"
+                aria-label={`Archive ${card.title}`}
                 style={{ ...s.iconBtn, color: "var(--jade)", padding: 5 }}
                 onPointerDown={(e) => e.stopPropagation()}
                 onPointerUp={(e) => e.stopPropagation()}
@@ -549,6 +629,21 @@ function CardChip({
 
       <p style={s.cardTitle}>{card.title}</p>
       {card.desc && <p style={s.cardDesc}>{card.desc}</p>}
+
+      {(card.tags || []).length > 0 && (
+        <div style={{ ...s.metaRow, flexWrap: "wrap" }}>
+          {(card.tags || []).map((t) => (
+            <TagChip key={t} tag={t} />
+          ))}
+        </div>
+      )}
+
+      {card.repeat && (
+        <div style={s.metaRow}>
+          <Repeat size={10} color="var(--muted)" />
+          <span style={s.metaText}>{card.repeat}</span>
+        </div>
+      )}
 
       {due.state !== "none" && (
         <div style={s.metaRow}>
@@ -616,7 +711,7 @@ const s: Record<string, CSSProperties> = {
     alignItems: "center",
     gap: 6,
     background: "var(--jade)",
-    color: "#0D1A13",
+    color: "var(--on-jade)",
     border: "none",
     borderRadius: "var(--radius)",
     padding: "8px 14px",
@@ -641,7 +736,7 @@ const s: Record<string, CSSProperties> = {
   },
   archiveBadge: {
     background: "var(--jade)",
-    color: "#0D1A13",
+    color: "var(--on-jade)",
     borderRadius: 10,
     padding: "1px 6px",
     fontSize: 10,
@@ -679,7 +774,7 @@ const s: Record<string, CSSProperties> = {
     minHeight: 0,
   },
   column: {
-    background: "rgba(35, 40, 38, 0.4)",
+    background: "color-mix(in srgb, var(--surface) 72%, transparent)",
     backdropFilter: "blur(24px)",
     WebkitBackdropFilter: "blur(24px)",
     borderRadius: "var(--radius-lg)",
@@ -790,7 +885,7 @@ const s: Record<string, CSSProperties> = {
     background: "none",
     border: "1px dashed var(--border)",
     borderRadius: "var(--radius)",
-    color: "#29c293",
+    color: "var(--jade-text)",
     padding: "7px",
     fontSize: 14,
     fontFamily: "'DM Mono', monospace",

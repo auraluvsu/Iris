@@ -11,19 +11,48 @@
   --jade-dark:  #2A7A57;
   --jade-glow:  rgba(61,170,122,0.15);
   --text:       #E8E5E0;
-  --muted:      #7A8A83;
-  --faint:      #4A5550;
+  --muted:      #8B9993;
+  --faint:      #727A77;
 
-  --urgent:     #D95F5F;
+  --urgent:     #DF7979;
   --urgent-bg:  rgba(217,95,95,0.12);
   --pressing:   #D4903A;
   --pressing-bg:rgba(212,144,58,0.12);
   --lenient:    #3DAA7A;
   --lenient-bg: rgba(61,170,122,0.12);
 
+  --on-jade:    #0D1A13;
+  --jade-text:  #29c293;
+
   --done-col:   #3A4A44;
   --radius:     6px;
   --radius-lg:  10px;
+  color-scheme: dark;
+}
+
+:root[data-theme="light"] {
+  --bg:         #F4F2EE;
+  --surface:    #FFFFFF;
+  --elevated:   #EEEBE5;
+  --border:     #D9D4CB;
+  --jade:       #207954;
+  --jade-dark:  #18603F;
+  --jade-glow:  rgba(32,121,84,0.14);
+  --text:       #1F2523;
+  --muted:      #5E6B65;
+  --faint:      #7E8984;
+
+  --urgent:     #B84141;
+  --urgent-bg:  rgba(194,68,68,0.10);
+  --pressing:   #995C11;
+  --pressing-bg:rgba(176,106,20,0.11);
+  --lenient:    #207954;
+  --lenient-bg: rgba(35,134,93,0.10);
+
+  --on-jade:    #FFFFFF;
+  --jade-text:  #1A6B49;
+  --done-col:   #D9E3DD;
+  color-scheme: light;
 }
 
 html, body, #root {
@@ -43,3 +72,5 @@ html, body, #root {
 
 button { cursor: pointer; font-family: inherit; }
 input, textarea, select { font-family: inherit; }
+
+:focus-visible { outline: 2px solid var(--jade); outline-offset: 2px; }

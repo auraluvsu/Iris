@@ -1,14 +1,18 @@
-import { LayoutGrid, List, Focus, Download } from "lucide-react"
+import { LayoutGrid, List, Focus, Download, Settings, CalendarDays, BarChart3 } from "lucide-react"
 import { ReactNode } from "react"
 import { exportJSON } from "../utils/exportData"
 
+export type Page = "tasks" | "lists" | "calendar"
+
 interface TopbarProps {
-  page: 'tasks' | 'lists'
-  setPage: (page: 'tasks' | 'lists') => void
+  page: Page
+  setPage: (page: Page) => void
   onFocus: () => void
+  onSettings: () => void
+  onStats: () => void
 }
 
-export default function Topbar({ page, setPage, onFocus }: TopbarProps) {
+export default function Topbar({ page, setPage, onFocus, onSettings, onStats }: TopbarProps) {
   return (
     <header style={styles.header}>
       <span style={styles.logo}>
@@ -30,6 +34,13 @@ export default function Topbar({ page, setPage, onFocus }: TopbarProps) {
         >
           Lists
         </TabBtn>
+        <TabBtn
+          active={page === "calendar"}
+          onClick={() => setPage("calendar")}
+          icon={<CalendarDays size={14} />}
+        >
+          Calendar
+        </TabBtn>
       </nav>
       <div style={styles.actions}>
         <ActionBtn
@@ -42,6 +53,16 @@ export default function Topbar({ page, setPage, onFocus }: TopbarProps) {
           onClick={exportJSON}
           icon={<Download size={14} />}
           label="Export"
+        />
+        <ActionBtn
+          onClick={onStats}
+          icon={<BarChart3 size={14} />}
+          label="Stats"
+        />
+        <ActionBtn
+          onClick={onSettings}
+          icon={<Settings size={14} />}
+          label="Settings"
         />
       </div>
     </header>

@@ -7,12 +7,16 @@ Guidance for LLM sessions working in this repo. Read this first, then `TODO.md` 
 **Iris** (package name `task-tracker`) is a client-only React + TypeScript + Vite task board. There is no backend. All data lives in the browser's `localStorage`.
 
 Features:
-- **Cards** page: a three-column kanban board (`todo` → `inprogress` → `done`) with drag-and-drop (`@dnd-kit`), priority status (`urgent` / `pressing` / `lenient`), due dates, subcards, and links. Archive and restore are supported.
-- **Lists** page: standalone checklist, bullet, or numbered lists.
+- **Cards** page: a three-column kanban board (`todo` → `inprogress` → `done`) with drag-and-drop (`@dnd-kit`, pointer and keyboard), priority status (`urgent` / `pressing` / `lenient`), due dates, tags, recurrence (`daily` / `weekly` / `monthly`), subcards, and links. Search and filter bar. Archive and restore, with an undo toast for delete and archive.
+- **Lists** page: standalone checklist, bullet, or numbered lists. An item can be turned into a card.
+- **Calendar** page: month view of cards by due date. Click a card to edit it, or an empty day to add one.
 - **Focus mode**: pick up to 3 cards per day. Selection is stored under `focus-YYYY-MM-DD`.
-- **Pomodoro**: a global timer (25/5 min) that can be attached to a card. Session counts are kept per card.
+- **Pomodoro**: a global timer that can be attached to a card. Work, break, and long-break lengths are configurable, with optional sound and browser notification at the end of a phase. Session counts are kept per card and persisted.
+- **Stats**: cards completed per day (last 7 days) and Pomodoro sessions per card.
+- **Settings**: theme (dark / light / system), Pomodoro options, and JSON export and import (merge or replace).
+- **Keyboard shortcuts**: press `?` in the app for the list. The table lives in `utils/shortcuts.ts`.
 - **Backdrops**: 14 photo backdrops (`public/backdrops/*.webp`) plus a default.
-- **Export**: downloads all data as JSON.
+- **PWA**: web manifest and a service worker (`public/sw.js`), registered in production builds only. The app works offline after the first load.
 
 ## Commands
 
@@ -21,40 +25,64 @@ npm run dev         # Vite dev server (port 5173)
 npm run build       # vite build → dist/ (does NOT typecheck)
 npm run typecheck   # tsc --noEmit (strict)
 npm run lint        # eslint .
-npm test            # vitest run (jsdom)
+npm test            # vitest run (jsdom). Excludes e2e/
 npm run test:watch  # vitest watch
+npm run test:e2e    # playwright (starts the dev server itself)
 ```
 
-`test:e2e` calls `playwright test`, but there is no Playwright config and no e2e tests yet.
+The first e2e run needs a browser: `npx playwright install chromium`. CI (`.github/workflows/ci.yml`) runs typecheck, lint, test, build, and e2e on pull requests.
 
-Before calling work done, run `typecheck`, `lint`, and `test`. Known failures are listed in `TODO.md`.
+Before calling work done, run `typecheck`, `lint`, and `test`. Run `test:e2e` when you change UI behavior.
 
 ## Layout
 
 ```
 src/
   main.tsx              entry; wraps <App/> in StrictMode
-  App.tsx               shell: Topbar, page switch (tasks|lists), PomodoroFloating, FocusMode overlay
-  types.ts              Card, Subcard, LinkItem, CardStatus, CardStage
+  App.tsx               shell: Topbar, page switch (tasks|lists|calendar), global shortcuts, dialogs
+  types.ts              Card, Subcard, LinkItem, CardStatus, CardStage, Recurrence, TaskList, ListItem
   pages/
-    TasksPage.tsx       kanban board, DnD, archive, backdrop state. Also contains Column, SortableCard, CardChip
+    TasksPage.tsx       kanban board, DnD, archive, undo, filters, backdrop state. Also contains Column, SortableCard, CardChip
     ListsPage.tsx       list sidebar and items
+    CalendarPage.tsx    month grid of cards by due date
   components/
-    Topbar.tsx          nav tabs + Focus / Export buttons
-    CardModal.tsx       create/edit card (subcards, links, due date, status)
+    Topbar.tsx          nav tabs + Focus / Export / Stats / Settings buttons
+    CardModal.tsx       create/edit card (tags, repeat, subcards, links, due date, status)
     FocusMode.tsx       daily 3-card focus overlay
     PomodoroTimer.tsx   PomodoroInline (per card) and PomodoroFloating
     ArchiveDrawer.tsx   archived cards: restore or delete
-    BackdropPicker.tsx  backdrop grid. Exports BACKDROPS
+    BackdropPicker.tsx  backdrop grid
     BackdropLayers.tsx  crossfade background layers
+    FilterBar.tsx       search and filters for the board
+    SettingsModal.tsx   theme, Pomodoro options, export and import
+    StatsPanel.tsx      weekly stats
+    ShortcutsHelp.tsx   keyboard shortcut overlay
+    UndoToast.tsx       "Deleted / Archived ... Undo" toast
+    TagChip.tsx         colored tag pill
   utils/
-    pomodoroContext.tsx PomodoroProvider / usePomodoro (global timer state)
-    dueDate.ts          getDueState / formatDue
+    storage.ts          load / save / validators / schema version. All localStorage access goes through here
+    pomodoroContext.tsx PomodoroProvider (global timer state). The hook is usePomodoro in types.constants.ts
+    pomodoroSettings.ts settings and session storage, long-break rule
+    pomodoroAlerts.ts   sound and notification at the end of a phase
+    recurrence.ts       next due date, moveToStage (stamps completedAt, spawns recurring cards)
+    cardOps.ts          upsertCard (shared by the board and the calendar)
+    filterCards.ts      search and filter logic
+    importData.ts       parse and apply an exported JSON file
     exportData.ts       exportJSON()
+    stats.ts            weekly completions, sessions per card
+    calendar.ts         month grid helpers
+    tags.ts             tag normalizing and colors
+    theme.ts            dark / light / system
+    shortcuts.ts        key to action mapping, shared with the help overlay
+    useFocusTrap.ts     focus trap hook for dialogs
+    dueDate.ts, list.ts, listToCard.ts
   test/setup.ts         jest-dom matchers; clears localStorage after each test
+  test/render.tsx       renderWithPomodoro() and makeCard() helpers
+e2e/                    Playwright smoke tests (playwright.config.ts at the root)
+public/sw.js            service worker. manifest.webmanifest and icons/ sit next to it
 ```
 
-Tests are colocated as `*.test.ts` next to their source in `src/utils/`. Only `utils` has tests.
+Tests are colocated next to their source (`*.test.ts` in `utils/`, `*.test.tsx` for components). Unit and component tests run in jsdom. User-facing flows are covered in `e2e/`.
 
 ## Data model and storage
 
@@ -67,25 +95,36 @@ localStorage keys (all values are JSON):
 | `lists` | `TaskList[]` with `{id, name, type: "checkbox"\|"bullet"\|"numeric", items}` |
 | `backdropId` | string, e.g. `"default"` or `"photo-3"` |
 | `focus-YYYY-MM-DD` | `string[]` of card ids |
+| `pomodoroSessions` | `{[cardId]: number}` completed work sessions |
+| `pomodoroSettings` | `{workMins, breakMins, longBreakMins, longBreakEvery, sound, notify}` |
+| `theme` | `"dark"`, `"light"`, or `"system"` |
+| `schemaVersion` | number, currently `1` |
 
-Writes go straight to `localStorage` from the component that owns the state, with no abstraction layer. When you change a shape, update `types.ts`, `exportData.ts`, and every reader. Old data is not migrated.
+`Card` has optional `tags`, `repeat`, `completedAt`, and `archivedAt`. Optional means old data stays valid without migration.
+
+Read and write through `utils/storage.ts` (`load` never throws and can validate, `save` swallows quota errors). When you change a shape, update `types.ts`, `exportData.ts`, `importData.ts` (it sanitizes every field), and every reader. Bump `SCHEMA_VERSION` only for a breaking change, and write the migration. There is none yet.
 
 ## Conventions
 
 - **Inline styles.** Styling is mostly `style={...}` objects at the bottom of each file, using CSS variables from `src/index.css` (`var(--jade)`, `var(--urgent)`, `var(--border)`, …). Fonts are DM Mono (labels) and the body font. Follow the existing pattern and don't add a CSS framework.
 - **Explicit return types.** Handlers are typed as `(): void =>`. Components use `export default function Name(props: Props)`, with an `interface NameProps` above each component.
-- **Prettier style differs by file.** `TasksPage.tsx`, `ListsPage.tsx`, `CardModal.tsx`, and `Topbar.tsx` use double quotes and semicolons. Most others use single quotes and no semicolons. Match the file you are editing.
+- **Prettier style differs by file.** Match the file you are editing. Most `.tsx` components and pages use double quotes and semicolons. `utils/*.ts`, `types.ts`, `ArchiveDrawer.tsx`, and `main.tsx` use single quotes and no semicolons. `Topbar.tsx` uses double quotes without semicolons.
 - **Stage and status values** are string literal unions in `types.ts`. Meta maps (`STATUS_META`, `STAGE_META`) are defined in the file that renders them.
 - **Dates** are `YYYY-MM-DD` strings. Parse with `new Date(d + 'T00:00:00')` to avoid timezone shifts.
 - **IDs** come from `crypto.randomUUID()`.
 
 ## Gotchas
 
-- `JSON.parse(localStorage.getItem(...))` gets `string | null`, which fails strict typecheck. Use `?? ''` or a helper like `load()` in `TasksPage.tsx`.
-- `pomodoroContext.tsx` `tick()` calls `setState` inside other `setState` updaters. Those updaters can run more than once under StrictMode, so session counts may double-increment in dev. Verify before changing.
+- Use `load()` / `save()` from `utils/storage.ts` instead of `JSON.parse(localStorage...)`.
+- `pomodoroContext.tsx` keeps phase, remaining time, and card id in refs and computes each transition once per tick. Do not call setters inside other `setState` updaters: they run twice under StrictMode and used to inflate session counts. `pomodoroContext.test.tsx` covers this.
+- Moving a card to `done` must go through `moveToStage()` (drag, modal save via `upsertCard`, and Focus mode all do). It stamps `completedAt` and creates the next copy of a recurring card.
+- Every dialog needs `role="dialog"`, `aria-modal="true"`, and `useFocusTrap`. Page shortcuts stand down when `[aria-modal="true"]` or `.modal-enter` is in the DOM.
+- Use theme variables for colors (`var(--on-jade)`, `var(--jade-text)`, `var(--surface)`), not hex values, so the light theme works. Muted and faint text colors were tuned for WCAG AA contrast. Re-check if you change them.
+- Keyboard drag-and-drop: Space picks up and drops, arrows move, Escape cancels, Enter edits. dnd-kit attaches its key listeners a tick after pickup, so e2e tests pause between presses.
+- `public/sw.js` only handles same-origin GET requests and is registered only when `import.meta.env.PROD`. Bump `CACHE` in it if you change the caching strategy.
 - `CardModal.addLink()` fetches each link's `<title>` through `https://api.allorigins.win/get?url=…`. This sends every URL the user adds to a third-party proxy. Keep this in mind for any change near it.
 - `dist/` is git-ignored. Don't commit build output.
-- The README is out of date. It describes a password gate (`VITE_APP_PASSWORD`, `PasswordGate.jsx`) and `.jsx` filenames. Neither exists. Trust the code.
+- The README may be out of date. It has described a password gate (`VITE_APP_PASSWORD`, `PasswordGate.jsx`) and `.jsx` filenames. Neither exists. Trust the code.
 - There is no router. Navigation is `useState` in `App.tsx`.
 
 ## Working in this repo
