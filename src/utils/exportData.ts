@@ -1,5 +1,6 @@
 import type { Card } from '../types'
 import { load, isCardArray, isArray } from './storage'
+import { loadSessions, loadSettings, type PomodoroSettings, type Sessions } from './pomodoroSettings'
 
 interface ExportPayload {
   exportedAt: string
@@ -7,6 +8,8 @@ interface ExportPayload {
   cards: Card[]
   archived: Card[]
   lists: unknown[]
+  pomodoroSessions: Sessions
+  pomodoroSettings: PomodoroSettings
 }
 
 /**
@@ -23,6 +26,8 @@ export function exportJSON(): void {
     cards,
     archived,
     lists,
+    pomodoroSessions: loadSessions(),
+    pomodoroSettings: loadSettings(),
   }
 
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' })
