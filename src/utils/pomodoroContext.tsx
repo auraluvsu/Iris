@@ -1,12 +1,9 @@
 import { useState, useEffect, useRef, useCallback, ReactNode } from "react";
 import { Ctx } from "../types.constants";
+import { loadSessions, saveSessions, type Sessions } from "./pomodoroSettings";
 
 const WORK_SECS = 25 * 60;
 const BREAK_SECS = 5 * 60;
-
-interface Sessions {
-  [cardId: string]: number;
-}
 
 export interface PomodoroContextType {
   cardId: string | null;
@@ -33,7 +30,7 @@ export function PomodoroProvider({ children }: { children: ReactNode }) {
   const [phase, setPhase] = useState<"work" | "break">("work");
   const [remaining, setRemaining] = useState(WORK_SECS);
   const [running, setRunning] = useState(false);
-  const [sessions, setSessions] = useState<Sessions>({});
+  const [sessions, setSessions] = useState<Sessions>(loadSessions);
   const [floating, setFloating] = useState(false);
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -58,6 +55,10 @@ export function PomodoroProvider({ children }: { children: ReactNode }) {
     setPhase(phaseRef.current);
     setRemaining(remainingRef.current);
   }, []);
+
+  useEffect(() => {
+    saveSessions(sessions);
+  }, [sessions]);
 
   useEffect(() => {
     if (running) {

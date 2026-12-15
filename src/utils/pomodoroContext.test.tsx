@@ -40,3 +40,25 @@ describe("PomodoroProvider", () => {
     expect(result.current.remaining).toBe(25 * 60);
   });
 });
+
+describe("PomodoroProvider persistence", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("saves completed sessions and restores them on the next mount", () => {
+    const first = renderHook(() => usePomodoro(), { wrapper });
+    act(() => first.result.current.start("card-1", "Card"));
+    act(() => {
+      vi.advanceTimersByTime(25 * 60 * 1000);
+    });
+    first.unmount();
+    expect(JSON.parse(localStorage.getItem("pomodoroSessions") ?? "{}")).toEqual({ "card-1": 1 });
+
+    const second = renderHook(() => usePomodoro(), { wrapper });
+    expect(second.result.current.sessions["card-1"]).toBe(1);
+  });
+});
