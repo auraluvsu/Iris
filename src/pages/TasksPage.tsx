@@ -27,6 +27,8 @@ import ArchiveDrawer from "../components/ArchiveDrawer";
 import { getDueState, formatDue } from "../utils/dueDate";
 import { load, save, isCardArray } from "../utils/storage";
 import { insertAt } from "../utils/list";
+import { collectTags } from "../utils/tags";
+import TagChip from "../components/TagChip";
 import UndoToast from "../components/UndoToast";
 import type { Card, CardStage } from "../types";
 import { SyntheticListenerMap } from "@dnd-kit/core/dist/hooks/utilities";
@@ -347,6 +349,7 @@ export default function TasksPage() {
           onSave={saveCard}
           onClose={() => setModal(null)}
           onArchive={archiveCard}
+          tagSuggestions={collectTags(cards)}
         />
       )}
       {undoState && (
@@ -583,6 +586,14 @@ function CardChip({
 
       <p style={s.cardTitle}>{card.title}</p>
       {card.desc && <p style={s.cardDesc}>{card.desc}</p>}
+
+      {(card.tags || []).length > 0 && (
+        <div style={{ ...s.metaRow, flexWrap: "wrap" }}>
+          {(card.tags || []).map((t) => (
+            <TagChip key={t} tag={t} />
+          ))}
+        </div>
+      )}
 
       {due.state !== "none" && (
         <div style={s.metaRow}>

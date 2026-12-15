@@ -1,5 +1,6 @@
 import type { Card, CardStage, CardStatus, ListType, TaskList } from '../types'
 import { load, save, isCardArray, isArray } from './storage'
+import { normalizeTag } from './tags'
 import { normalizeSettings, loadSessions, saveSessions, saveSettings } from './pomodoroSettings'
 import type { PomodoroSettings, Sessions } from './pomodoroSettings'
 
@@ -43,6 +44,9 @@ function sanitizeCard(raw: unknown): Card | null {
       url: str(l.url),
       title: str(l.title),
     })),
+  }
+  if (Array.isArray(raw.tags)) {
+    card.tags = raw.tags.filter((t): t is string => typeof t === 'string').map(normalizeTag).filter(Boolean)
   }
   if (typeof raw.archivedAt === 'string') card.archivedAt = raw.archivedAt
   return card

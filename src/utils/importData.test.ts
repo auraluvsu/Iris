@@ -40,6 +40,11 @@ describe('parseImport', () => {
     }
   })
 
+  it('keeps and normalizes tags', () => {
+    const r = parseImport(JSON.stringify({ cards: [{ id: 'x', title: 'X', tags: ['#Work', 3, ' '] }] }))
+    expect(r.ok && r.bundle.cards[0].tags).toEqual(['work'])
+  })
+
   it('clamps imported pomodoro settings', () => {
     const r = parseImport(file({ pomodoroSettings: { workMins: 9999 } }))
     expect(r.ok && r.bundle.pomodoroSettings?.workMins).toBe(180)

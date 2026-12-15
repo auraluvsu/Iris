@@ -9,6 +9,8 @@ import {
   Archive,
 } from "lucide-react";
 import { getDueState } from "../utils/dueDate";
+import { addTag } from "../utils/tags";
+import TagChip from "./TagChip";
 import { PomodoroInline } from "./PomodoroTimer";
 import type { Card, CardStatus, CardStage, LinkItem, Subcard } from "../types";
 
@@ -40,6 +42,8 @@ interface CardModalProps {
   onSave: (card: Card) => void;
   onClose: () => void;
   onArchive?: (id: string) => void;
+  /** Tags already used on other cards, offered as suggestions. */
+  tagSuggestions?: string[];
 }
 
 export default function CardModal({
@@ -47,6 +51,7 @@ export default function CardModal({
   onSave,
   onClose,
   onArchive,
+  tagSuggestions = [],
 }: CardModalProps) {
   const [title, setTitle] = useState(card?.title || "");
   const [desc, setDesc] = useState(card?.desc || "");
@@ -55,6 +60,8 @@ export default function CardModal({
   const [dueDate, setDueDate] = useState(card?.dueDate || "");
   const [subcards, setSubcards] = useState<Subcard[]>(card?.subcards || []);
   const [links, setLinks] = useState<LinkItem[]>(card?.links || []);
+  const [tags, setTags] = useState<string[]>(card?.tags || []);
+  const [newTag, setNewTag] = useState("");
   const [newSub, setNewSub] = useState("");
   const [newLink, setNewLink] = useState("");
   const [fetching, setFetching] = useState(false);
@@ -75,9 +82,15 @@ export default function CardModal({
       dueDate,
       subcards,
       links,
+      tags: addTag(tags, newTag),
       id: card?.id || crypto.randomUUID(),
     });
     onClose();
+  };
+
+  const commitTag = (): void => {
+    setTags((prev) => addTag(prev, newTag));
+    setNewTag("");
   };
 
   const addSubcard = (): void => {
@@ -176,6 +189,43 @@ export default function CardModal({
               }
               placeholder="Optional notes…"
             />
+          </Field>
+
+          <Field label="Tags">
+            <div style={s.pills}>
+              {tags.map((t) => (
+                <TagChip key={t} tag={t}>
+                  <button
+                    style={s.tagRemove}
+                    aria-label={`Remove tag ${t}`}
+                    onClick={() => setTags((prev) => prev.filter((x) => x !== t))}
+                  >
+                    <X size={10} />
+                  </button>
+                </TagChip>
+              ))}
+            </div>
+            <input
+              value={newTag}
+              onChange={(e) => setNewTag(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === ",") {
+                  e.preventDefault();
+                  commitTag();
+                }
+              }}
+              onBlur={commitTag}
+              list="tag-suggestions"
+              style={s.input}
+              placeholder="Add a tag and press Enter"
+            />
+            <datalist id="tag-suggestions">
+              {tagSuggestions
+                .filter((t) => !tags.includes(t))
+                .map((t) => (
+                  <option key={t} value={t} />
+                ))}
+            </datalist>
           </Field>
 
           <div style={{ display: "flex", gap: 20 }}>
@@ -506,6 +556,14 @@ const s: Record<string, CSSProperties> = {
     width: "100%",
   },
   pills: { display: "flex", gap: 6, flexWrap: "wrap" },
+  tagRemove: {
+    background: "none",
+    border: "none",
+    color: "inherit",
+    padding: 0,
+    display: "flex",
+    cursor: "pointer",
+  },
   pill: {
     display: "flex",
     alignItems: "center",

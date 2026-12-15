@@ -22,6 +22,7 @@ export interface Card {
   subcards: Subcard[]
   links: LinkItem[]
   dueDate: string
+  tags?: string[]
   archivedAt?: string
 }
 
