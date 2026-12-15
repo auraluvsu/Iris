@@ -46,10 +46,11 @@ Not started on purpose: #6 (Neon backend) and #7 (remove localStorage). Both nee
 
 ## Noticed while building these
 
-- `README.md` still describes the old app. Rewrite it for the current feature set, including the Calendar page, Settings, shortcuts, and offline use.
-- Focus mode keys the day with `new Date().toISOString().slice(0, 10)`, which is the UTC date. West of UTC, "today" rolls over in the evening. Use a local date string (`toDateString` in `utils/recurrence.ts`).
-- The Pomodoro timer counts with `setInterval(…, 1000)`. Browsers throttle timers in background tabs, so the countdown can run slow. Store an end timestamp and derive `remaining` from it.
-- The service worker does not cache the Google Fonts stylesheet (cross-origin), so offline the app falls back to system fonts. Self-hosting the fonts would fix it.
-- `SCHEMA_VERSION` is stamped but there is no migration path yet. Add one before the first breaking change to a stored shape.
-- Cards completed before `completedAt` existed are not counted in the weekly stats.
-- `public/` holds full-size `*-unsplash.jpg` originals next to the `backdrops/*.webp` the app uses. They look unused and are large.
+- [x] Focus mode keyed the day on the UTC date. It now uses the local date.
+- [x] The Pomodoro timer drifted in background tabs. The countdown now comes from an end timestamp and catches up after a throttle or sleep.
+- [x] Fonts were not cached offline. The service worker now caches the Google Fonts stylesheet and files (they are cached after the first online visit). Self-hosting is still an option if the Google request itself is a concern.
+- [x] No migration path for stored data. `runMigrations()` and an empty `MIGRATIONS` table are in `utils/storage.ts`.
+- [x] Large unused `public/*-unsplash.jpg` originals removed.
+- [ ] `README.md` still describes the old app. Rewrite it for the current feature set, including the Calendar page, Settings, shortcuts, mobile layout, and offline use.
+- [ ] Cards completed before `completedAt` existed are not counted in the weekly stats.
+- [ ] Pomodoro: if a phase ends while the tab is hidden, the alert fires when the timer next ticks (at most about a second after the tab wakes). A service worker or a Web Worker timer would be needed for on-time alerts in a fully frozen tab.

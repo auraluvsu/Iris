@@ -2,8 +2,10 @@
 // - Navigations: network first, so a new deploy is picked up. Falls back to the cached shell.
 // - /assets/* (hashed filenames): cache first.
 // - Everything else on this origin: serve from cache and refresh it in the background.
-// Cross-origin requests (fonts, the link-title proxy) are never touched.
-const CACHE = 'iris-v1'
+// - Google Fonts (the stylesheet and the font files): cached so the app keeps its typefaces offline.
+// Other cross-origin requests (the link-title proxy) are never touched.
+const CACHE = 'iris-v2'
+const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com']
 const SHELL = ['/', '/favicon.svg', '/manifest.webmanifest', '/icons/icon-192.png']
 
 self.addEventListener('install', (event) => {
@@ -40,12 +42,16 @@ async function cacheFirst(request) {
   return response
 }
 
+// A cross-origin response fetched without CORS (the @import'd font stylesheet) is opaque:
+// status 0, so response.ok is false even though it is usable. Cache those too.
+const cacheable = (response) => response.ok || response.type === 'opaque'
+
 async function staleWhileRevalidate(request) {
   const cache = await caches.open(CACHE)
   const hit = await cache.match(request)
   const refresh = fetch(request)
     .then((response) => {
-      if (response.ok) cache.put(request, response.clone())
+      if (cacheable(response)) cache.put(request, response.clone())
       return response
     })
     .catch(() => undefined)
@@ -56,7 +62,10 @@ self.addEventListener('fetch', (event) => {
   const { request } = event
   if (request.method !== 'GET') return
   const url = new URL(request.url)
-  if (url.origin !== self.location.origin) return
+  if (url.origin !== self.location.origin) {
+    if (FONT_HOSTS.includes(url.hostname)) event.respondWith(staleWhileRevalidate(request))
+    return
+  }
 
   if (request.mode === 'navigate') event.respondWith(networkFirst(request))
   else if (url.pathname.startsWith('/assets/')) event.respondWith(cacheFirst(request))

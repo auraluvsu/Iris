@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { getDueState, formatDue } from "../utils/dueDate";
 import { load, save, isArray } from "../utils/storage";
+import { toDateString } from "../utils/recurrence";
 import { usePomodoro } from "../types.constants.ts";
 import { useFocusTrap } from "../utils/useFocusTrap";
 import type { Card } from "../types";
@@ -40,7 +41,8 @@ export default function FocusMode({
   const pom = usePomodoro();
   const overlayRef = useRef<HTMLDivElement>(null);
 
-  const todayKey = `focus-${new Date().toISOString().slice(0, 10)}`;
+  // Local date, not UTC: west of UTC the UTC date rolls over in the evening.
+  const todayKey = `focus-${toDateString(new Date())}`;
   const [selectedIds, setSelectedIds] = useState<string[]>(() => {
     const saved = load<string[]>(todayKey, [], isArray as (v: unknown) => v is string[]);
     return saved.filter((id) => cards.find((c) => c.id === id));

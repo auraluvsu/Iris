@@ -1,5 +1,5 @@
 import type { Card } from '../types'
-import { load, isCardArray, isArray } from './storage'
+import { load, isCardArray, isArray, SCHEMA_VERSION } from './storage'
 import { loadSessions, loadSettings, type PomodoroSettings, type Sessions } from './pomodoroSettings'
 
 interface ExportPayload {
@@ -22,7 +22,7 @@ export function exportJSON(): void {
 
   const payload: ExportPayload = {
     exportedAt: new Date().toISOString(),
-    version: 1,
+    version: SCHEMA_VERSION,
     cards,
     archived,
     lists,

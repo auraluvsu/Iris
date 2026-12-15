@@ -44,6 +44,64 @@ describe("PomodoroProvider", () => {
   });
 });
 
+describe("PomodoroProvider timekeeping", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("follows the clock when ticks are throttled in a background tab", () => {
+    const { result } = renderHook(() => usePomodoro(), { wrapper });
+    act(() => result.current.start("card-1", "Card"));
+    // The clock moves ten minutes but no interval tick has run.
+    act(() => {
+      vi.setSystemTime(Date.now() + 10 * 60 * 1000);
+    });
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(result.current.remaining).toBe(15 * 60 - 1);
+  });
+
+  it("catches up on phases that finished while asleep, counting each session", () => {
+    const { result } = renderHook(() => usePomodoro(), { wrapper });
+    act(() => result.current.start("card-1", "Card"));
+    // 25 work + 5 break + 25 work + 2 minutes into the next break.
+    act(() => {
+      vi.setSystemTime(Date.now() + 57 * 60 * 1000);
+    });
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(result.current.sessions["card-1"]).toBe(2);
+    expect(result.current.phase).toBe("break");
+    expect(result.current.remaining).toBe(3 * 60 - 1);
+    // One alert for the latest transition, not one per missed phase.
+    expect(alertPhaseEnd).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not let time pass while paused", () => {
+    const { result } = renderHook(() => usePomodoro(), { wrapper });
+    act(() => result.current.start("card-1", "Card"));
+    act(() => {
+      vi.advanceTimersByTime(60 * 1000);
+    });
+    act(() => result.current.pause());
+    const frozen = result.current.remaining;
+    act(() => {
+      vi.advanceTimersByTime(20 * 60 * 1000);
+    });
+    expect(result.current.remaining).toBe(frozen);
+    act(() => result.current.resume());
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(result.current.remaining).toBe(frozen - 1);
+  });
+});
+
 describe("PomodoroProvider persistence", () => {
   beforeEach(() => {
     vi.useFakeTimers();

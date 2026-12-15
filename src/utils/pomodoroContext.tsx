@@ -60,23 +60,38 @@ export function PomodoroProvider({ children }: { children: ReactNode }) {
   const workSecs = settings.workMins * 60;
   const breakSecs = settings.breakMins * 60;
 
+  // Wall-clock time (ms) at which the current phase ends, or null while paused. The
+  // countdown is derived from this, not from counting interval ticks, because browsers
+  // throttle timers in background tabs and a computer can sleep.
+  const endAtRef = useRef<number | null>(null);
+
   const tick = useCallback((): void => {
-    if (remainingRef.current > 1) {
-      remainingRef.current -= 1;
-    } else if (phaseRef.current === "work") {
-      alertPhaseEnd("work", titleRef.current, settingsRef.current);
-      const id = cardIdRef.current;
-      if (id) setSessions((s) => ({ ...s, [id]: (s[id] || 0) + 1 }));
-      streakRef.current += 1;
-      phaseRef.current = "break";
-      totalRef.current = breakSecsAfter(streakRef.current, settingsRef.current);
-      remainingRef.current = totalRef.current;
-    } else {
-      alertPhaseEnd("break", titleRef.current, settingsRef.current);
-      phaseRef.current = "work";
-      totalRef.current = settingsRef.current.workMins * 60;
-      remainingRef.current = totalRef.current;
+    const endAt = endAtRef.current;
+    if (endAt === null) return;
+    const now = Date.now();
+
+    // Catch up on every phase that finished while ticks were not running.
+    let endedPhase: "work" | "break" | null = null;
+    let nextEnd = endAt;
+    while (now >= nextEnd) {
+      endedPhase = phaseRef.current;
+      if (phaseRef.current === "work") {
+        const id = cardIdRef.current;
+        if (id) setSessions((s) => ({ ...s, [id]: (s[id] || 0) + 1 }));
+        streakRef.current += 1;
+        phaseRef.current = "break";
+        totalRef.current = breakSecsAfter(streakRef.current, settingsRef.current);
+      } else {
+        phaseRef.current = "work";
+        totalRef.current = settingsRef.current.workMins * 60;
+      }
+      nextEnd += totalRef.current * 1000;
     }
+    // One alert for the latest transition, not one per missed phase.
+    if (endedPhase) alertPhaseEnd(endedPhase, titleRef.current, settingsRef.current);
+
+    endAtRef.current = nextEnd;
+    remainingRef.current = Math.ceil((nextEnd - now) / 1000);
     setPhase(phaseRef.current);
     setRemaining(remainingRef.current);
     setPhaseTotal(totalRef.current);
@@ -87,12 +102,20 @@ export function PomodoroProvider({ children }: { children: ReactNode }) {
   }, [sessions]);
 
   useEffect(() => {
-    if (running) {
-      intervalRef.current = setInterval(tick, 1000);
-    } else {
+    if (!running) {
       clearInterval(intervalRef.current ?? undefined);
+      return;
     }
-    return () => clearInterval(intervalRef.current ?? undefined);
+    intervalRef.current = setInterval(tick, 1000);
+    // Refresh the moment the tab is visible again instead of waiting for the next tick.
+    const onVisible = (): void => {
+      if (document.visibilityState === "visible") tick();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      clearInterval(intervalRef.current ?? undefined);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
   }, [running, tick]);
 
   const start = (id: string, title: string): void => {
@@ -102,6 +125,7 @@ export function PomodoroProvider({ children }: { children: ReactNode }) {
     streakRef.current = 0;
     totalRef.current = settingsRef.current.workMins * 60;
     remainingRef.current = totalRef.current;
+    endAtRef.current = Date.now() + totalRef.current * 1000;
     setCardId(id);
     setCardTitle(title);
     setPhase("work");
@@ -111,8 +135,19 @@ export function PomodoroProvider({ children }: { children: ReactNode }) {
     setFloating(false);
   };
 
-  const pause = (): void => setRunning(false);
-  const resume = (): void => setRunning(true);
+  const pause = (): void => {
+    // Freeze what is left right now, so resuming continues from the same second.
+    if (endAtRef.current !== null) {
+      remainingRef.current = Math.max(1, Math.ceil((endAtRef.current - Date.now()) / 1000));
+      setRemaining(remainingRef.current);
+    }
+    endAtRef.current = null;
+    setRunning(false);
+  };
+  const resume = (): void => {
+    endAtRef.current = Date.now() + remainingRef.current * 1000;
+    setRunning(true);
+  };
   const stop = (): void => {
     cardIdRef.current = null;
     titleRef.current = "";
@@ -120,6 +155,7 @@ export function PomodoroProvider({ children }: { children: ReactNode }) {
     streakRef.current = 0;
     totalRef.current = settingsRef.current.workMins * 60;
     remainingRef.current = totalRef.current;
+    endAtRef.current = null;
     setRunning(false);
     setCardId(null);
     setCardTitle("");

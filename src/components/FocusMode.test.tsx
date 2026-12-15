@@ -3,8 +3,9 @@ import { act, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import FocusMode from "./FocusMode";
 import { makeCard, renderWithPomodoro } from "../test/render";
+import { toDateString } from "../utils/recurrence";
 
-const todayKey = `focus-${new Date().toISOString().slice(0, 10)}`;
+const todayKey = `focus-${toDateString(new Date())}`;
 
 const cards = [
   makeCard({ id: "a", title: "Alpha", status: "urgent" }),
@@ -38,6 +39,21 @@ describe("FocusMode", () => {
     expect(screen.getByRole("dialog", { name: "Focus mode" })).toBeInTheDocument();
     expect(screen.getByText("Pick up to 3 cards to work on today")).toBeInTheDocument();
     expect(screen.getByText("Alpha")).toBeInTheDocument();
+  });
+
+  it("keys the day on the local date, even when the UTC date has already rolled over", async () => {
+    const tz = process.env.TZ;
+    process.env.TZ = "America/Los_Angeles";
+    try {
+      // 20:00 on 14 June in Los Angeles is already 15 June in UTC.
+      vi.setSystemTime(new Date("2026-06-15T03:00:00Z"));
+      const { user } = setup();
+      await user.click(screen.getByText("Alpha"));
+      expect(JSON.parse(localStorage.getItem("focus-2026-06-14") ?? "[]")).toEqual(["a"]);
+      expect(localStorage.getItem("focus-2026-06-15")).toBeNull();
+    } finally {
+      process.env.TZ = tz;
+    }
   });
 
   it("does not offer cards that are already done", () => {
