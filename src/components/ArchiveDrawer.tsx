@@ -3,6 +3,7 @@ import { X, RotateCcw, Trash2, Archive } from 'lucide-react'
 import { getDueState, formatDue } from '../utils/dueDate'
 import type { Card } from '../types'
 import { useFocusTrap } from '../utils/useFocusTrap'
+import { useIsMobile } from '../utils/useMediaQuery'
 
 interface StatusMeta {
   label: string
@@ -23,6 +24,10 @@ interface ArchiveDrawerProps {
 }
 
 export default function ArchiveDrawer({ archived, onRestore, onDelete, onClose }: ArchiveDrawerProps) {
+  const mobile = useIsMobile()
+  const actionBtn: CSSProperties = mobile
+    ? { ...s.actionBtn, minWidth: 44, minHeight: 44, justifyContent: 'center' }
+    : s.actionBtn
   const [confirmId, setConfirmId] = useState<string | null>(null)
   const drawerRef = useRef<HTMLDivElement>(null)
   useFocusTrap(drawerRef, onClose)
@@ -75,7 +80,7 @@ export default function ArchiveDrawer({ archived, onRestore, onDelete, onClose }
                     </div>
                     <div style={s.actions}>
                       <button
-                        style={{ ...s.actionBtn, color: 'var(--jade)' }}
+                        style={{ ...actionBtn, color: 'var(--jade)' }}
                         onClick={() => onRestore(card.id)}
                         title="Restore card"
                       >
@@ -84,13 +89,13 @@ export default function ArchiveDrawer({ archived, onRestore, onDelete, onClose }
                       {confirmId === card.id ? (
                         <>
                           <button
-                            style={{ ...s.actionBtn, color: 'var(--urgent)', fontSize: 10, fontFamily: "'DM Mono', monospace" }}
+                            style={{ ...actionBtn, color: 'var(--urgent)', fontSize: 10, fontFamily: "'DM Mono', monospace" }}
                             onClick={() => { onDelete(card.id); setConfirmId(null) }}
                           >
                             Confirm
                           </button>
                           <button
-                            style={{ ...s.actionBtn, color: 'var(--muted)', fontSize: 10, fontFamily: "'DM Mono', monospace" }}
+                            style={{ ...actionBtn, color: 'var(--muted)', fontSize: 10, fontFamily: "'DM Mono', monospace" }}
                             onClick={() => setConfirmId(null)}
                           >
                             Cancel
@@ -98,7 +103,7 @@ export default function ArchiveDrawer({ archived, onRestore, onDelete, onClose }
                         </>
                       ) : (
                         <button
-                          style={{ ...s.actionBtn, color: 'var(--urgent)' }}
+                          style={{ ...actionBtn, color: 'var(--urgent)' }}
                           onClick={() => setConfirmId(card.id)}
                           title="Delete permanently"
                         >

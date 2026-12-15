@@ -33,7 +33,7 @@ Not started on purpose: #6 (Neon backend) and #7 (remove localStorage). Both nee
 
 - [x] **Phone layout.** Under 700px: compact top bar, bottom tab bar, one board column at a time with stage tabs, a new-card button, a "⋯" action sheet per card (move, archive, delete), filters behind a toggle, dialogs as bottom sheets, a calendar day picker with an agenda, and a list tab strip. Long-press drags a card on touch. Covered by `e2e/mobile.spec.ts`.
 - [ ] Not verified on a real iOS Safari or Android device yet. The checks so far run in emulated Chromium (Pixel 7, iPhone 13 viewport). Worth a pass for the notch, the keyboard resizing the page, and the long-press drag feel.
-- [ ] Focus mode and the Archive drawer are only lightly adapted (padding and width). They work, but are not designed for phones.
+- [x] Focus mode and the Archive drawer now get phone padding, a 44px close button and 44px archive action buttons. They are still the same layouts, not redesigned for phones.
 
 ## Quality and maintenance
 
@@ -52,5 +52,5 @@ Not started on purpose: #6 (Neon backend) and #7 (remove localStorage). Both nee
 - [x] No migration path for stored data. `runMigrations()` and an empty `MIGRATIONS` table are in `utils/storage.ts`.
 - [x] Large unused `public/*-unsplash.jpg` originals removed.
 - [x] `README.md` rewritten for the current feature set, including the Calendar page, Settings, shortcuts, mobile layout, and offline use.
-- [ ] Cards completed before `completedAt` existed are not counted in the weekly stats.
+- [x] Cards completed before `completedAt` existed can't be dated, so they stay out of the weekly chart. The stats panel now says how many are affected.
 - [ ] Pomodoro: if a phase ends while the tab is hidden, the alert fires when the timer next ticks (at most about a second after the tab wakes). A service worker or a Web Worker timer would be needed for on-time alerts in a fully frozen tab.

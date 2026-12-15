@@ -12,6 +12,7 @@ import { load, save, isArray } from "../utils/storage";
 import { toDateString } from "../utils/recurrence";
 import { usePomodoro } from "../types.constants.ts";
 import { useFocusTrap } from "../utils/useFocusTrap";
+import { useIsMobile } from "../utils/useMediaQuery";
 import type { Card } from "../types";
 
 interface StatusMeta {
@@ -39,6 +40,7 @@ export default function FocusMode({
   onCardDone,
 }: FocusModeProps) {
   const pom = usePomodoro();
+  const mobile = useIsMobile();
   const overlayRef = useRef<HTMLDivElement>(null);
 
   // Local date, not UTC: west of UTC the UTC date rolls over in the evening.
@@ -106,7 +108,7 @@ export default function FocusMode({
         transition: "opacity 0.35s ease, transform 0.35s ease",
       }}
     >
-      <div style={s.header}>
+      <div style={mobile ? { ...s.header, padding: "12px 16px" } : s.header}>
         <div style={s.headerLeft}>
           <span style={s.logo}>
             <span style={{ color: "var(--jade)" }}>◈</span> focus
@@ -120,7 +122,7 @@ export default function FocusMode({
           </span>
         </div>
         <button
-          style={s.closeBtn}
+          style={mobile ? { ...s.closeBtn, minWidth: 44, minHeight: 44, justifyContent: "center" } : s.closeBtn}
           onClick={handleClose}
           aria-label="Close focus mode"
         >
@@ -128,7 +130,13 @@ export default function FocusMode({
         </button>
       </div>
 
-      <div style={s.body}>
+      <div
+        style={
+          mobile
+            ? { ...s.body, padding: "24px 16px calc(24px + env(safe-area-inset-bottom))" }
+            : s.body
+        }
+      >
         {allDone ? (
           <div style={s.allDoneWrap}>
             <div style={s.allDoneIcon}>◈</div>
