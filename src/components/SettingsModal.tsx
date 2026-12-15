@@ -12,12 +12,15 @@ import {
   type ImportBundle,
   type ImportMode,
 } from "../utils/importData";
+import { useIsMobile } from "../utils/useMediaQuery";
+import { SHEET_MODAL, SHEET_OVERLAY } from "../utils/sheetStyles";
 
 interface SettingsModalProps {
   onClose: () => void;
 }
 
 export default function SettingsModal({ onClose }: SettingsModalProps) {
+  const mobile = useIsMobile();
   const { settings, updateSettings } = usePomodoro();
   const fileRef = useRef<HTMLInputElement>(null);
   const [pending, setPending] = useState<ImportBundle | null>(null);
@@ -57,12 +60,12 @@ export default function SettingsModal({ onClose }: SettingsModalProps) {
 
   return (
     <div
-      style={s.overlay}
+      style={mobile ? { ...s.overlay, ...SHEET_OVERLAY } : s.overlay}
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
       <div
         ref={dialogRef}
-        style={s.modal}
+        style={mobile ? { ...s.modal, ...SHEET_MODAL } : s.modal}
         role="dialog"
         aria-modal="true"
         aria-labelledby="settings-title"

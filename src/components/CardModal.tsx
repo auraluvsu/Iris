@@ -14,6 +14,8 @@ import { useFocusTrap } from "../utils/useFocusTrap";
 import TagChip from "./TagChip";
 import { PomodoroInline } from "./PomodoroTimer";
 import type { Card, CardStatus, CardStage, LinkItem, Recurrence, Subcard } from "../types";
+import { useIsMobile } from "../utils/useMediaQuery";
+import { SHEET_MODAL, SHEET_OVERLAY } from "../utils/sheetStyles";
 
 interface StatusOption {
   value: "urgent" | "pressing" | "lenient";
@@ -54,6 +56,7 @@ export default function CardModal({
   onArchive,
   tagSuggestions = [],
 }: CardModalProps) {
+  const mobile = useIsMobile();
   const dialogRef = useRef<HTMLDivElement>(null);
   useFocusTrap(dialogRef, onClose);
   const [title, setTitle] = useState(card?.title || "");
@@ -144,12 +147,12 @@ export default function CardModal({
 
   return (
     <div
-      style={s.overlay}
+      style={mobile ? { ...s.overlay, ...SHEET_OVERLAY } : s.overlay}
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
       <div
         ref={dialogRef}
-        style={s.modal}
+        style={mobile ? { ...s.modal, ...SHEET_MODAL } : s.modal}
         className="modal-enter"
         role="dialog"
         aria-modal="true"

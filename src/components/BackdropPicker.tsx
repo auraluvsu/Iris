@@ -2,6 +2,8 @@ import { X, Check } from "lucide-react";
 import { CSSProperties, useRef } from "react";
 import { useFocusTrap } from "../utils/useFocusTrap";
 import { BACKDROPS } from "../types.constants";
+import { useIsMobile } from "../utils/useMediaQuery";
+import { SHEET_MODAL, SHEET_OVERLAY } from "../utils/sheetStyles";
 
 export interface Backdrop {
   id: string;
@@ -20,17 +22,18 @@ export default function BackdropPicker({
   onChange,
   onClose,
 }: BackdropPickerProps) {
+  const mobile = useIsMobile();
   const panelRef = useRef<HTMLDivElement>(null);
   useFocusTrap(panelRef, onClose);
 
   return (
     <div
-      style={s.overlay}
+      style={mobile ? { ...s.overlay, ...SHEET_OVERLAY } : s.overlay}
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
       <div
         ref={panelRef}
-        style={s.panel}
+        style={mobile ? { ...s.panel, ...SHEET_MODAL } : s.panel}
         role="dialog"
         aria-modal="true"
         aria-label="Backdrop"
