@@ -51,6 +51,6 @@ Not started on purpose: #6 (Neon backend) and #7 (remove localStorage). Both nee
 - [x] Fonts were not cached offline. The service worker now caches the Google Fonts stylesheet and files (they are cached after the first online visit). Self-hosting is still an option if the Google request itself is a concern.
 - [x] No migration path for stored data. `runMigrations()` and an empty `MIGRATIONS` table are in `utils/storage.ts`.
 - [x] Large unused `public/*-unsplash.jpg` originals removed.
-- [ ] `README.md` still describes the old app. Rewrite it for the current feature set, including the Calendar page, Settings, shortcuts, mobile layout, and offline use.
+- [x] `README.md` rewritten for the current feature set, including the Calendar page, Settings, shortcuts, mobile layout, and offline use.
 - [ ] Cards completed before `completedAt` existed are not counted in the weekly stats.
 - [ ] Pomodoro: if a phase ends while the tab is hidden, the alert fires when the timer next ticks (at most about a second after the tab wakes). A service worker or a Web Worker timer would be needed for on-time alerts in a fully frozen tab.
