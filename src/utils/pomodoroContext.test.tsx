@@ -2,7 +2,10 @@ import { StrictMode, ReactNode } from "react";
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PomodoroProvider } from "./pomodoroContext";
+import { alertPhaseEnd } from "./pomodoroAlerts";
 import { usePomodoro } from "../types.constants";
+
+vi.mock("./pomodoroAlerts", () => ({ alertPhaseEnd: vi.fn() }));
 
 const wrapper = ({ children }: { children: ReactNode }) => (
   <StrictMode>
@@ -118,5 +121,30 @@ describe("PomodoroProvider settings", () => {
     const { result } = renderHook(() => usePomodoro(), { wrapper });
     act(() => result.current.updateSettings({ workMins: 40 }));
     expect(JSON.parse(localStorage.getItem("pomodoroSettings") ?? "{}").workMins).toBe(40);
+  });
+});
+
+describe("PomodoroProvider alerts", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.mocked(alertPhaseEnd).mockClear();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("alerts once at the end of each phase", () => {
+    const { result } = renderHook(() => usePomodoro(), { wrapper });
+    act(() => result.current.start("card-1", "My card"));
+    act(() => {
+      vi.advanceTimersByTime(25 * 60 * 1000);
+    });
+    expect(alertPhaseEnd).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(alertPhaseEnd).mock.calls[0].slice(0, 2)).toEqual(["work", "My card"]);
+    act(() => {
+      vi.advanceTimersByTime(5 * 60 * 1000);
+    });
+    expect(alertPhaseEnd).toHaveBeenCalledTimes(2);
+    expect(vi.mocked(alertPhaseEnd).mock.calls[1][0]).toBe("break");
   });
 });

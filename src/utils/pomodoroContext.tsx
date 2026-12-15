@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback, ReactNode } from "react";
 import { Ctx } from "../types.constants";
+import { alertPhaseEnd } from "./pomodoroAlerts";
 import {
   breakSecsAfter,
   loadSessions,
@@ -54,6 +55,7 @@ export function PomodoroProvider({ children }: { children: ReactNode }) {
   const totalRef = useRef(remaining);
   const settingsRef = useRef(settings);
   const streakRef = useRef(0);
+  const titleRef = useRef("");
 
   const workSecs = settings.workMins * 60;
   const breakSecs = settings.breakMins * 60;
@@ -62,6 +64,7 @@ export function PomodoroProvider({ children }: { children: ReactNode }) {
     if (remainingRef.current > 1) {
       remainingRef.current -= 1;
     } else if (phaseRef.current === "work") {
+      alertPhaseEnd("work", titleRef.current, settingsRef.current);
       const id = cardIdRef.current;
       if (id) setSessions((s) => ({ ...s, [id]: (s[id] || 0) + 1 }));
       streakRef.current += 1;
@@ -69,6 +72,7 @@ export function PomodoroProvider({ children }: { children: ReactNode }) {
       totalRef.current = breakSecsAfter(streakRef.current, settingsRef.current);
       remainingRef.current = totalRef.current;
     } else {
+      alertPhaseEnd("break", titleRef.current, settingsRef.current);
       phaseRef.current = "work";
       totalRef.current = settingsRef.current.workMins * 60;
       remainingRef.current = totalRef.current;
@@ -93,6 +97,7 @@ export function PomodoroProvider({ children }: { children: ReactNode }) {
 
   const start = (id: string, title: string): void => {
     cardIdRef.current = id;
+    titleRef.current = title;
     phaseRef.current = "work";
     streakRef.current = 0;
     totalRef.current = settingsRef.current.workMins * 60;
@@ -110,6 +115,7 @@ export function PomodoroProvider({ children }: { children: ReactNode }) {
   const resume = (): void => setRunning(true);
   const stop = (): void => {
     cardIdRef.current = null;
+    titleRef.current = "";
     phaseRef.current = "work";
     streakRef.current = 0;
     totalRef.current = settingsRef.current.workMins * 60;
