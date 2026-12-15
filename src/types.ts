@@ -24,3 +24,18 @@ export interface Card {
   dueDate: string
   archivedAt?: string
 }
+
+export type ListType = 'checkbox' | 'bullet' | 'numeric'
+
+export interface ListItem {
+  id: string
+  text: string
+  done: boolean
+}
+
+export interface TaskList {
+  id: string
+  name: string
+  type: ListType
+  items: ListItem[]
+}

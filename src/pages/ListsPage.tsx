@@ -1,5 +1,6 @@
 import { useState, ReactNode, CSSProperties } from "react";
 import { load, save, isArray } from "../utils/storage";
+import type { ListItem, TaskList } from "../types";
 import {
   Plus,
   Trash2,
@@ -9,19 +10,6 @@ import {
   Pencil,
   Check,
 } from "lucide-react";
-
-interface ListItem {
-  id: string;
-  text: string;
-  done: boolean;
-}
-
-interface TaskList {
-  id: string;
-  name: string;
-  type: "checkbox" | "bullet" | "numeric";
-  items: ListItem[];
-}
 
 interface TypeMetaItem {
   icon: ReactNode;
