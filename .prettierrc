@@ -1,0 +1,14 @@
+{
+  "embeddedLanguageFormatting": "auto",
+  "endOfLine": "lf",
+  "bracketSameLine": false,
+  "semi": true,
+  "singleQuote": false,
+  "trailingComma": "all",
+  "jsxSingleQuote": false,
+  "quoteProps": "as-needed",
+  "printWidth": 100,
+  "tabWidth": 2,
+  "bracketSpacing": true,
+  "arrowParens": "always"
+}
