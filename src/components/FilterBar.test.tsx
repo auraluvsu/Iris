@@ -14,7 +14,13 @@ function Harness({ tags = ["home", "work"] }: { tags?: string[] }) {
     setFilters(next);
   };
   return (
-    <FilterBar filters={filters} onChange={handleChange} tags={tags} matchCount={2} totalCount={5} />
+    <FilterBar
+      filters={filters}
+      onChange={handleChange}
+      tags={tags}
+      matchCount={2}
+      totalCount={5}
+    />
   );
 }
 
@@ -81,7 +87,11 @@ describe("FilterBar on a phone", () => {
   const phone = (): void => {
     vi.stubGlobal(
       "matchMedia",
-      vi.fn(() => ({ matches: true, addEventListener: () => undefined, removeEventListener: () => undefined })),
+      vi.fn(() => ({
+        matches: true,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+      })),
     );
   };
 

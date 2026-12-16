@@ -9,12 +9,7 @@ interface UndoToastProps {
   duration?: number;
 }
 
-export default function UndoToast({
-  message,
-  onUndo,
-  onDismiss,
-  duration = 6000,
-}: UndoToastProps) {
+export default function UndoToast({ message, onUndo, onDismiss, duration = 6000 }: UndoToastProps) {
   const mobile = useIsMobile();
   // Keep the latest callback in a ref so a parent re-render does not restart the timer.
   const dismissRef = useRef(onDismiss);
@@ -28,7 +23,11 @@ export default function UndoToast({
   }, [message, duration]);
 
   return (
-    <div role="status" aria-live="polite" style={mobile ? { ...s.toast, ...s.toastMobile } : s.toast}>
+    <div
+      role="status"
+      aria-live="polite"
+      style={mobile ? { ...s.toast, ...s.toastMobile } : s.toast}
+    >
       <span style={s.message}>{message}</span>
       <button
         style={s.undo}

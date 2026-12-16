@@ -136,9 +136,7 @@ export default function SettingsModal({ onClose }: SettingsModalProps) {
               max={12}
               onChange={(n) => updateSettings({ longBreakEvery: n })}
             />
-            <p style={s.hint}>
-              Changes apply to the next phase. A running phase keeps its length.
-            </p>
+            <p style={s.hint}>Changes apply to the next phase. A running phase keeps its length.</p>
           </Section>
 
           <Section title="Alerts">
@@ -186,8 +184,8 @@ export default function SettingsModal({ onClose }: SettingsModalProps) {
                     <p style={s.confirmText}>
                       Found {n.cards} cards, {n.archived} archived, {n.lists} lists.
                       <br />
-                      Merge adds items that are not already here. Replace overwrites
-                      your current data.
+                      Merge adds items that are not already here. Replace overwrites your current
+                      data.
                     </p>
                   );
                 })()}

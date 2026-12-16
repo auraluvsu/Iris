@@ -62,7 +62,11 @@ export default function StatsPanel({ onClose }: StatsPanelProps) {
             <h2 style={s.sectionTitle}>
               Cards completed <span style={s.total}>{total}</span>
             </h2>
-            <div style={s.bars} role="img" aria-label={`${total} cards completed in the last 7 days`}>
+            <div
+              style={s.bars}
+              role="img"
+              aria-label={`${total} cards completed in the last 7 days`}
+            >
               {days.map((d) => (
                 <div key={d.date} style={s.barCol}>
                   <span style={s.barValue}>{d.count || ""}</span>
@@ -85,7 +89,8 @@ export default function StatsPanel({ onClose }: StatsPanelProps) {
             {undated > 0 && (
               <p style={s.hint}>
                 {undated} done {undated === 1 ? "card has" : "cards have"} no completion date
-                (finished before dates were recorded), so {undated === 1 ? "it isn't" : "they aren't"} counted here.
+                (finished before dates were recorded), so{" "}
+                {undated === 1 ? "it isn't" : "they aren't"} counted here.
               </p>
             )}
           </section>
@@ -197,7 +202,14 @@ const s: Record<string, CSSProperties> = {
   barValue: { fontFamily: "'DM Mono', monospace", fontSize: 10, color: "var(--muted)", height: 12 },
   barLabel: { fontFamily: "'DM Mono', monospace", fontSize: 10, color: "var(--faint)" },
   hint: { margin: 0, fontFamily: "'DM Mono', monospace", fontSize: 10, color: "var(--faint)" },
-  list: { listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 8 },
+  list: {
+    listStyle: "none",
+    margin: 0,
+    padding: 0,
+    display: "flex",
+    flexDirection: "column",
+    gap: 8,
+  },
   listRow: { display: "flex", alignItems: "center", gap: 10 },
   cardTitle: {
     width: 140,
@@ -209,5 +221,11 @@ const s: Record<string, CSSProperties> = {
   },
   track: { flex: 1, height: 6, background: "var(--border)", borderRadius: 3, overflow: "hidden" },
   fill: { height: "100%", background: "var(--jade)" },
-  sessionCount: { fontFamily: "'DM Mono', monospace", fontSize: 11, color: "var(--muted)", width: 36, textAlign: "right" },
+  sessionCount: {
+    fontFamily: "'DM Mono', monospace",
+    fontSize: 11,
+    color: "var(--muted)",
+    width: 36,
+    textAlign: "right",
+  },
 };

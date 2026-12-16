@@ -68,7 +68,12 @@ describe("SettingsModal", () => {
     renderWithPomodoro(<SettingsModal onClose={vi.fn()} />);
     await user.upload(
       screen.getByLabelText("Import JSON file"),
-      exportFile({ version: 1, cards: [makeCard({ id: "theirs", title: "Theirs" })], archived: [], lists: [] }),
+      exportFile({
+        version: 1,
+        cards: [makeCard({ id: "theirs", title: "Theirs" })],
+        archived: [],
+        lists: [],
+      }),
     );
     expect(await screen.findByText(/Found 1 cards, 0 archived, 0 lists/)).toBeInTheDocument();
     // Nothing is written until the user chooses.

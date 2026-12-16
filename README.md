@@ -43,15 +43,15 @@ Cards completed per day for the last 7 days, and Pomodoro sessions per card.
 
 Press `?` in the app for the full list.
 
-| Key | Action |
-| --- | --- |
-| `/` or `n` | New card |
-| `s` | Search cards |
-| `f` | Focus mode |
-| `p` | Pause or resume the timer |
-| `1` `2` `3` | Cards, Lists, Calendar |
-| `,` | Settings |
-| `?` | Shortcut help |
+| Key         | Action                    |
+| ----------- | ------------------------- |
+| `/` or `n`  | New card                  |
+| `s`         | Search cards              |
+| `f`         | Focus mode                |
+| `p`         | Pause or resume the timer |
+| `1` `2` `3` | Cards, Lists, Calendar    |
+| `,`         | Settings                  |
+| `?`         | Shortcut help             |
 
 ### Mobile and offline
 
@@ -73,15 +73,15 @@ The app is at `http://localhost:5173`.
 
 ## Scripts
 
-| Command | What it does |
-| --- | --- |
-| `npm run dev` | Vite dev server |
-| `npm run build` | Production build into `dist/` (does not typecheck) |
-| `npm run preview` | Serve the production build locally |
-| `npm run typecheck` | `tsc --noEmit` |
-| `npm run lint` | ESLint |
-| `npm test` | Vitest unit and component tests (jsdom) |
-| `npm run test:e2e` | Playwright end-to-end tests (desktop Chrome and a Pixel 7 profile) |
+| Command             | What it does                                                       |
+| ------------------- | ------------------------------------------------------------------ |
+| `npm run dev`       | Vite dev server                                                    |
+| `npm run build`     | Production build into `dist/` (does not typecheck)                 |
+| `npm run preview`   | Serve the production build locally                                 |
+| `npm run typecheck` | `tsc --noEmit`                                                     |
+| `npm run lint`      | ESLint                                                             |
+| `npm test`          | Vitest unit and component tests (jsdom)                            |
+| `npm run test:e2e`  | Playwright end-to-end tests (desktop Chrome and a Pixel 7 profile) |
 
 CI runs typecheck, lint, tests and build, then the Playwright suite. Run `npx playwright install chromium` once before the first e2e run.
 

@@ -8,7 +8,9 @@ describe("StatsPanel", () => {
   it("explains the empty state", () => {
     renderWithPomodoro(<StatsPanel onClose={vi.fn()} />);
     expect(screen.getByRole("dialog", { name: "Last 7 days" })).toBeInTheDocument();
-    expect(screen.getByRole("img", { name: "0 cards completed in the last 7 days" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("img", { name: "0 cards completed in the last 7 days" }),
+    ).toBeInTheDocument();
     expect(screen.getByText(/No sessions yet/)).toBeInTheDocument();
   });
 
@@ -23,7 +25,9 @@ describe("StatsPanel", () => {
       JSON.stringify([makeCard({ id: "b", stage: "done", completedAt: now })]),
     );
     renderWithPomodoro(<StatsPanel onClose={vi.fn()} />);
-    expect(screen.getByRole("img", { name: "2 cards completed in the last 7 days" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("img", { name: "2 cards completed in the last 7 days" }),
+    ).toBeInTheDocument();
   });
 
   it("lists pomodoro sessions per card, most first", () => {

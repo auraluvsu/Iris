@@ -1,20 +1,20 @@
-import { LayoutGrid, List, Focus, Download, Settings, CalendarDays, BarChart3 } from "lucide-react"
-import { ReactNode } from "react"
-import { exportJSON } from "../utils/exportData"
-import { useIsMobile } from "../utils/useMediaQuery"
+import { LayoutGrid, List, Focus, Download, Settings, CalendarDays, BarChart3 } from "lucide-react";
+import { ReactNode } from "react";
+import { exportJSON } from "../utils/exportData";
+import { useIsMobile } from "../utils/useMediaQuery";
 
-export type Page = "tasks" | "lists" | "calendar"
+export type Page = "tasks" | "lists" | "calendar";
 
 interface TopbarProps {
-  page: Page
-  setPage: (page: Page) => void
-  onFocus: () => void
-  onSettings: () => void
-  onStats: () => void
+  page: Page;
+  setPage: (page: Page) => void;
+  onFocus: () => void;
+  onSettings: () => void;
+  onStats: () => void;
 }
 
 export default function Topbar({ page, setPage, onFocus, onSettings, onStats }: TopbarProps) {
-  const mobile = useIsMobile()
+  const mobile = useIsMobile();
 
   // On phones the page tabs live in the bottom bar, and export lives in Settings.
   if (mobile) {
@@ -30,7 +30,7 @@ export default function Topbar({ page, setPage, onFocus, onSettings, onStats }: 
           <ActionBtn onClick={onSettings} icon={<Settings size={18} />} label="Settings" iconOnly />
         </div>
       </header>
-    )
+    );
   }
 
   return (
@@ -63,37 +63,20 @@ export default function Topbar({ page, setPage, onFocus, onSettings, onStats }: 
         </TabBtn>
       </nav>
       <div style={styles.actions}>
-        <ActionBtn
-          onClick={onFocus}
-          icon={<Focus size={14} />}
-          label="Focus"
-          accent
-        />
-        <ActionBtn
-          onClick={exportJSON}
-          icon={<Download size={14} />}
-          label="Export"
-        />
-        <ActionBtn
-          onClick={onStats}
-          icon={<BarChart3 size={14} />}
-          label="Stats"
-        />
-        <ActionBtn
-          onClick={onSettings}
-          icon={<Settings size={14} />}
-          label="Settings"
-        />
+        <ActionBtn onClick={onFocus} icon={<Focus size={14} />} label="Focus" accent />
+        <ActionBtn onClick={exportJSON} icon={<Download size={14} />} label="Export" />
+        <ActionBtn onClick={onStats} icon={<BarChart3 size={14} />} label="Stats" />
+        <ActionBtn onClick={onSettings} icon={<Settings size={14} />} label="Settings" />
       </div>
     </header>
-  )
+  );
 }
 
 interface TabBtnProps {
-  active: boolean
-  onClick: () => void
-  icon: ReactNode
-  children: ReactNode
+  active: boolean;
+  onClick: () => void;
+  icon: ReactNode;
+  children: ReactNode;
 }
 
 function TabBtn({ active, onClick, icon, children }: TabBtnProps) {
@@ -103,24 +86,22 @@ function TabBtn({ active, onClick, icon, children }: TabBtnProps) {
       style={{
         ...styles.tab,
         color: active ? "var(--jade)" : "var(--muted)",
-        borderBottom: active
-          ? "2px solid var(--jade)"
-          : "2px solid transparent",
+        borderBottom: active ? "2px solid var(--jade)" : "2px solid transparent",
       }}
     >
       {icon}
       {children}
     </button>
-  )
+  );
 }
 
 interface ActionBtnProps {
-  onClick: () => void
-  icon: ReactNode
-  label: string
-  accent?: boolean
+  onClick: () => void;
+  icon: ReactNode;
+  label: string;
+  accent?: boolean;
   /** Show only the icon (the label becomes the accessible name). */
-  iconOnly?: boolean
+  iconOnly?: boolean;
 }
 
 function ActionBtn({ onClick, icon, label, accent, iconOnly }: ActionBtnProps) {
@@ -139,7 +120,7 @@ function ActionBtn({ onClick, icon, label, accent, iconOnly }: ActionBtnProps) {
     >
       {icon} {iconOnly ? null : label}
     </button>
-  )
+  );
 }
 
 const styles = {
@@ -206,4 +187,4 @@ const styles = {
     cursor: "pointer" as const,
     letterSpacing: "0.03em",
   },
-}
+};

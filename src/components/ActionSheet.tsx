@@ -23,17 +23,8 @@ export default function ActionSheet({ title, actions, onSelect, onClose }: Actio
   useFocusTrap(ref, onClose);
 
   return (
-    <div
-      style={s.overlay}
-      onClick={(e) => e.target === e.currentTarget && onClose()}
-    >
-      <div
-        ref={ref}
-        style={s.sheet}
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
-      >
+    <div style={s.overlay} onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <div ref={ref} style={s.sheet} role="dialog" aria-modal="true" aria-label={title}>
         <div style={s.grab} aria-hidden="true" />
         <p style={s.title}>{title}</p>
         {actions.map((a) => (

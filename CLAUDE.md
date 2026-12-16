@@ -7,6 +7,7 @@ Guidance for LLM sessions working in this repo. Read this first, then `TODO.md` 
 **Iris** (package name `task-tracker`) is a client-only React + TypeScript + Vite task board. There is no backend. All data lives in the browser's `localStorage`.
 
 Features:
+
 - **Cards** page: a three-column kanban board (`todo` → `inprogress` → `done`) with drag-and-drop (`@dnd-kit`, pointer and keyboard), priority status (`urgent` / `pressing` / `lenient`), due dates, tags, recurrence (`daily` / `weekly` / `monthly`), subcards, and links. Search and filter bar. Archive and restore, with an undo toast for delete and archive.
 - **Lists** page: standalone checklist, bullet, or numbered lists. An item can be turned into a card.
 - **Calendar** page: month view of cards by due date. Click a card to edit it, or an empty day to add one.
@@ -25,6 +26,7 @@ npm run dev         # Vite dev server (port 5173)
 npm run build       # vite build → dist/ (does NOT typecheck)
 npm run typecheck   # tsc --noEmit (strict)
 npm run lint        # eslint .
+npm run format      # prettier --write .
 npm test            # vitest run (jsdom). Excludes e2e/
 npm run test:watch  # vitest watch
 npm run test:e2e    # playwright (starts the dev server itself)
@@ -92,17 +94,17 @@ Tests are colocated next to their source (`*.test.ts` in `utils/`, `*.test.tsx` 
 
 localStorage keys (all values are JSON):
 
-| Key | Shape |
-|---|---|
-| `cards` | `Card[]` (active cards) |
-| `archived` | `Card[]` (each has `archivedAt`) |
-| `lists` | `TaskList[]` with `{id, name, type: "checkbox"\|"bullet"\|"numeric", items}` |
-| `backdropId` | string, e.g. `"default"` or `"photo-3"` |
-| `focus-YYYY-MM-DD` | `string[]` of card ids |
-| `pomodoroSessions` | `{[cardId]: number}` completed work sessions |
-| `pomodoroSettings` | `{workMins, breakMins, longBreakMins, longBreakEvery, sound, notify}` |
-| `theme` | `"dark"`, `"light"`, or `"system"` |
-| `schemaVersion` | number, currently `1` |
+| Key                | Shape                                                                        |
+| ------------------ | ---------------------------------------------------------------------------- |
+| `cards`            | `Card[]` (active cards)                                                      |
+| `archived`         | `Card[]` (each has `archivedAt`)                                             |
+| `lists`            | `TaskList[]` with `{id, name, type: "checkbox"\|"bullet"\|"numeric", items}` |
+| `backdropId`       | string, e.g. `"default"` or `"photo-3"`                                      |
+| `focus-YYYY-MM-DD` | `string[]` of card ids                                                       |
+| `pomodoroSessions` | `{[cardId]: number}` completed work sessions                                 |
+| `pomodoroSettings` | `{workMins, breakMins, longBreakMins, longBreakEvery, sound, notify}`        |
+| `theme`            | `"dark"`, `"light"`, or `"system"`                                           |
+| `schemaVersion`    | number, currently `1`                                                        |
 
 `Card` has optional `tags`, `repeat`, `completedAt`, and `archivedAt`. Optional means old data stays valid without migration.
 
@@ -112,7 +114,7 @@ Read and write through `utils/storage.ts` (`load` never throws and can validate,
 
 - **Inline styles.** Styling is mostly `style={...}` objects at the bottom of each file, using CSS variables from `src/index.css` (`var(--jade)`, `var(--urgent)`, `var(--border)`, …). Fonts are DM Mono (labels) and the body font. Follow the existing pattern and don't add a CSS framework.
 - **Explicit return types.** Handlers are typed as `(): void =>`. Components use `export default function Name(props: Props)`, with an `interface NameProps` above each component.
-- **Prettier style differs by file.** Match the file you are editing. Most `.tsx` components and pages use double quotes and semicolons. `utils/*.ts`, `types.ts`, `ArchiveDrawer.tsx`, and `main.tsx` use single quotes and no semicolons. `Topbar.tsx` uses double quotes without semicolons.
+- **Prettier** formats the whole repo (`.prettierrc`: double quotes, semicolons, trailing commas, 100 columns). Run `npm run format` before committing.
 - **Stage and status values** are string literal unions in `types.ts`. Meta maps (`STATUS_META`, `STAGE_META`) are defined in the file that renders them.
 - **Dates** are `YYYY-MM-DD` strings. Parse with `new Date(d + 'T00:00:00')` to avoid timezone shifts.
 - **IDs** come from `crypto.randomUUID()`.

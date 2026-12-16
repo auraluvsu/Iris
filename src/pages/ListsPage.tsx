@@ -4,16 +4,7 @@ import { load, save, isArray, isCardArray } from "../utils/storage";
 import { itemToCard } from "../utils/listToCard";
 import UndoToast from "../components/UndoToast";
 import type { Card, ListItem, TaskList } from "../types";
-import {
-  Plus,
-  Trash2,
-  CheckSquare,
-  List,
-  Hash,
-  Pencil,
-  Check,
-  SquarePlus,
-} from "lucide-react";
+import { Plus, Trash2, CheckSquare, List, Hash, Pencil, Check, SquarePlus } from "lucide-react";
 
 interface TypeMetaItem {
   icon: ReactNode;
@@ -33,9 +24,7 @@ export default function ListsPage() {
   );
   const [activeId, setActiveId] = useState(() => lists[0]?.id || "");
   const [newListName, setNewListName] = useState("");
-  const [newListType, setNewListType] = useState<
-    "checkbox" | "bullet" | "numeric"
-  >("checkbox");
+  const [newListType, setNewListType] = useState<"checkbox" | "bullet" | "numeric">("checkbox");
   const [creating, setCreating] = useState(false);
   const [newItem, setNewItem] = useState("");
   const [toast, setToast] = useState<{ id: string; message: string } | null>(null);
@@ -91,10 +80,7 @@ export default function ListsPage() {
     if (!newItem.trim()) return;
     updateActive((l) => ({
       ...l,
-      items: [
-        ...l.items,
-        { id: crypto.randomUUID(), text: newItem.trim(), done: false },
-      ],
+      items: [...l.items, { id: crypto.randomUUID(), text: newItem.trim(), done: false }],
     }));
     setNewItem("");
   };
@@ -102,9 +88,7 @@ export default function ListsPage() {
   const toggleItem = (itemId: string): void => {
     updateActive((l) => ({
       ...l,
-      items: l.items.map((i) =>
-        i.id === itemId ? { ...i, done: !i.done } : i,
-      ),
+      items: l.items.map((i) => (i.id === itemId ? { ...i, done: !i.done } : i)),
     }));
   };
 
@@ -154,13 +138,10 @@ export default function ListsPage() {
               {Object.entries(TYPE_META).map(([k, v]) => (
                 <button
                   key={k}
-                  onClick={() =>
-                    setNewListType(k as "checkbox" | "bullet" | "numeric")
-                  }
+                  onClick={() => setNewListType(k as "checkbox" | "bullet" | "numeric")}
                   style={{
                     ...styles.typePill,
-                    borderColor:
-                      newListType === k ? "var(--jade)" : "var(--border)",
+                    borderColor: newListType === k ? "var(--jade)" : "var(--border)",
                     color: newListType === k ? "var(--jade)" : "var(--muted)",
                   }}
                 >
@@ -172,10 +153,7 @@ export default function ListsPage() {
               <button style={styles.saveBtn} onClick={addList}>
                 Create
               </button>
-              <button
-                style={styles.cancelBtn}
-                onClick={() => setCreating(false)}
-              >
+              <button style={styles.cancelBtn} onClick={() => setCreating(false)}>
                 Cancel
               </button>
             </div>
@@ -201,19 +179,15 @@ export default function ListsPage() {
               style={{
                 ...styles.sideItem,
                 ...(mobile ? styles.sideItemMobile : {}),
-                background:
-                  activeId === l.id ? "var(--jade-glow)" : "transparent",
+                background: activeId === l.id ? "var(--jade-glow)" : "transparent",
                 color: activeId === l.id ? "var(--jade)" : "var(--text)",
                 ...(mobile
                   ? {
-                      borderColor:
-                        activeId === l.id ? "var(--jade)" : "var(--border)",
+                      borderColor: activeId === l.id ? "var(--jade)" : "var(--border)",
                     }
                   : {
                       borderLeft:
-                        activeId === l.id
-                          ? "2px solid var(--jade)"
-                          : "2px solid transparent",
+                        activeId === l.id ? "2px solid var(--jade)" : "2px solid transparent",
                     }),
               }}
             >
@@ -247,13 +221,9 @@ export default function ListsPage() {
           <>
             <div style={styles.mainHeader}>
               <div style={styles.mainTitleRow}>
-                <span style={styles.mainTypeIcon}>
-                  {TYPE_META[active.type]?.icon}
-                </span>
+                <span style={styles.mainTypeIcon}>{TYPE_META[active.type]?.icon}</span>
                 <h2 style={styles.mainTitle}>{active.name}</h2>
-                <span style={styles.mainMeta}>
-                  {TYPE_META[active.type]?.label}
-                </span>
+                <span style={styles.mainMeta}>{TYPE_META[active.type]?.label}</span>
               </div>
               <span style={styles.mainCount}>
                 {active.type === "checkbox"

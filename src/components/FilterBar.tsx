@@ -1,11 +1,7 @@
 import { CSSProperties, ReactNode, RefObject, useState } from "react";
 import { Search, SlidersHorizontal, X } from "lucide-react";
 import { useIsMobile } from "../utils/useMediaQuery";
-import {
-  EMPTY_FILTERS,
-  hasActiveFilters,
-  type CardFilters,
-} from "../utils/filterCards";
+import { EMPTY_FILTERS, hasActiveFilters, type CardFilters } from "../utils/filterCards";
 import type { CardStage, CardStatus } from "../types";
 import type { DueState } from "../utils/dueDate";
 import TagChip from "./TagChip";
@@ -84,9 +80,7 @@ export default function FilterBar({
             key={o.value}
             on={filters.statuses.includes(o.value)}
             color={o.color}
-            onClick={() =>
-              onChange({ ...filters, statuses: toggle(filters.statuses, o.value) })
-            }
+            onClick={() => onChange({ ...filters, statuses: toggle(filters.statuses, o.value) })}
           >
             {o.label}
           </Pill>
@@ -98,9 +92,7 @@ export default function FilterBar({
           <Pill
             key={o.value}
             on={filters.stages.includes(o.value)}
-            onClick={() =>
-              onChange({ ...filters, stages: toggle(filters.stages, o.value) })
-            }
+            onClick={() => onChange({ ...filters, stages: toggle(filters.stages, o.value) })}
           >
             {o.label}
           </Pill>
@@ -223,9 +215,7 @@ function Pill({ on, color = "var(--jade)", onClick, children }: PillProps) {
         ...(mobile ? { padding: "8px 14px", fontSize: 12 } : {}),
         borderColor: on ? color : "var(--border)",
         color: on ? color : "var(--muted)",
-        background: on
-          ? `color-mix(in srgb, ${color} 12%, transparent)`
-          : "transparent",
+        background: on ? `color-mix(in srgb, ${color} 12%, transparent)` : "transparent",
       }}
     >
       {children}

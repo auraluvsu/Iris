@@ -111,9 +111,7 @@ export default function TasksPage({ searchRef }: TasksPageProps) {
   const [cards, setCards] = useState<Card[]>(() => load("cards", [], isCardArray));
   const [archived, setArchived] = useState<Card[]>(() => load("archived", [], isCardArray));
   const [modal, setModal] = useState<ModalState | null>(null);
-  const [backdropId, setBackdropId] = useState(() =>
-    load("backdropId", "default"),
-  );
+  const [backdropId, setBackdropId] = useState(() => load("backdropId", "default"));
   const [showBdrop, setShowBdrop] = useState(false);
   const [showArchive, setShowArchive] = useState(false);
   const [activeCard, setActiveCard] = useState<Card | null>(null);
@@ -185,8 +183,7 @@ export default function TasksPage({ searchRef }: TasksPageProps) {
     persistAr(archived.filter((c) => c.id !== id));
   };
 
-  const deleteArchived = (id: string): void =>
-    persistAr(archived.filter((c) => c.id !== id));
+  const deleteArchived = (id: string): void => persistAr(archived.filter((c) => c.id !== id));
 
   const backdrop = BACKDROPS.find((b) => b.id === backdropId) || BACKDROPS[0];
 
@@ -267,13 +264,11 @@ export default function TasksPage({ searchRef }: TasksPageProps) {
   };
 
   const sheetActions = (card: Card): SheetAction[] => [
-    ...STAGES.filter((st) => st !== card.stage).map(
-      (st): SheetAction => ({
-        id: `move:${st}`,
-        label: `Move to ${STAGE_META[st].label}`,
-        icon: <ArrowRight size={18} />,
-      }),
-    ),
+    ...STAGES.filter((st) => st !== card.stage).map((st): SheetAction => ({
+      id: `move:${st}`,
+      label: `Move to ${STAGE_META[st].label}`,
+      icon: <ArrowRight size={18} />,
+    })),
     { id: "archive", label: "Archive", icon: <Archive size={18} /> },
     { id: "delete", label: "Delete", icon: <Trash2 size={18} />, danger: true },
   ];
@@ -312,9 +307,7 @@ export default function TasksPage({ searchRef }: TasksPageProps) {
       <div style={s.topRow}>
         <div style={s.titleArea}>
           <h1 style={s.pageTitle}>Cards</h1>
-          <span style={s.count}>
-            {cards.filter((c) => c.stage !== "done").length} active
-          </span>
+          <span style={s.count}>{cards.filter((c) => c.stage !== "done").length} active</span>
         </div>
         <div style={{ display: "flex", gap: 8 }}>
           <button
@@ -324,9 +317,7 @@ export default function TasksPage({ searchRef }: TasksPageProps) {
           >
             <Archive size={mobile ? 18 : 14} />
             {!mobile && "Archive"}
-            {archived.length > 0 && (
-              <span style={s.archiveBadge}>{archived.length}</span>
-            )}
+            {archived.length > 0 && <span style={s.archiveBadge}>{archived.length}</span>}
           </button>
           <button
             style={mobile ? { ...s.iconBarBtn, ...s.iconBarBtnMobile } : s.iconBarBtn}
@@ -354,49 +345,49 @@ export default function TasksPage({ searchRef }: TasksPageProps) {
       />
 
       {!mobile && (
-      <div style={s.legend}>
-        {Object.entries(STATUS_META).map(([k, v]) => (
-          <div key={k} style={s.legendItem}>
-            <span style={{ ...s.legendDot, background: v.color }} />
-            <span style={s.legendLabel}>{v.label}</span>
+        <div style={s.legend}>
+          {Object.entries(STATUS_META).map(([k, v]) => (
+            <div key={k} style={s.legendItem}>
+              <span style={{ ...s.legendDot, background: v.color }} />
+              <span style={s.legendLabel}>{v.label}</span>
+            </div>
+          ))}
+
+          <div style={s.legendDivider} />
+
+          {Object.entries(STAGE_META).map(([k, v]) => (
+            <div key={k} style={s.legendItem}>
+              <span style={{ ...s.legendBar, background: v.accent }} />
+              <span style={s.legendLabel}>{v.label}</span>
+            </div>
+          ))}
+
+          <div style={s.legendDivider} />
+
+          <div style={s.legendItem}>
+            <span style={{ ...s.legendDot, background: "var(--urgent)" }} />
+            <span style={s.legendLabel}>Due today / overdue</span>
           </div>
-        ))}
-
-        <div style={s.legendDivider} />
-
-        {Object.entries(STAGE_META).map(([k, v]) => (
-          <div key={k} style={s.legendItem}>
-            <span style={{ ...s.legendBar, background: v.accent }} />
-            <span style={s.legendLabel}>{v.label}</span>
+          <div style={s.legendItem}>
+            <span style={{ ...s.legendDot, background: "var(--pressing)" }} />
+            <span style={s.legendLabel}>Due within 5 days</span>
           </div>
-        ))}
+          <div style={s.legendItem}>
+            <span style={{ ...s.legendDot, background: "var(--lenient)" }} />
+            <span style={s.legendLabel}>Due later</span>
+          </div>
 
-        <div style={s.legendDivider} />
-
-        <div style={s.legendItem}>
-          <span style={{ ...s.legendDot, background: "var(--urgent)" }} />
-          <span style={s.legendLabel}>Due today / overdue</span>
+          <div
+            style={{
+              marginLeft: "auto",
+              fontFamily: "'DM Mono', monospace",
+              fontSize: 10,
+              color: "var(--faint)",
+            }}
+          >
+            press / to quick-add · ? for shortcuts
+          </div>
         </div>
-        <div style={s.legendItem}>
-          <span style={{ ...s.legendDot, background: "var(--pressing)" }} />
-          <span style={s.legendLabel}>Due within 5 days</span>
-        </div>
-        <div style={s.legendItem}>
-          <span style={{ ...s.legendDot, background: "var(--lenient)" }} />
-          <span style={s.legendLabel}>Due later</span>
-        </div>
-
-        <div
-          style={{
-            marginLeft: "auto",
-            fontFamily: "'DM Mono', monospace",
-            fontSize: 10,
-            color: "var(--faint)",
-          }}
-        >
-          press / to quick-add · ? for shortcuts
-        </div>
-      </div>
       )}
 
       <DndContext
@@ -472,7 +463,11 @@ export default function TasksPage({ searchRef }: TasksPageProps) {
         />
       )}
       {mobile && modal === null && (
-        <button style={s.fab} onClick={() => setModal({ card: { stage: mobileStage } })} aria-label="New card">
+        <button
+          style={s.fab}
+          onClick={() => setModal({ card: { stage: mobileStage } })}
+          aria-label="New card"
+        >
           <Plus size={24} />
         </button>
       )}
@@ -552,10 +547,7 @@ function Column({
           <span style={s.colCount}>{cards.length}</span>
         </div>
       )}
-      <SortableContext
-        items={cards.map((c) => c.id)}
-        strategy={verticalListSortingStrategy}
-      >
+      <SortableContext items={cards.map((c) => c.id)} strategy={verticalListSortingStrategy}>
         <div ref={setNodeRef} style={s.cardList}>
           {cards.map((card) => (
             <SortableCard
@@ -586,22 +578,10 @@ interface SortableCardProps {
   onMenu: (card: Card) => void;
 }
 
-function SortableCard({
-  card,
-  flashing,
-  onEdit,
-  onDelete,
-  onArchive,
-  onMenu,
-}: SortableCardProps) {
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({ id: card.id });
+function SortableCard({ card, flashing, onEdit, onDelete, onArchive, onMenu }: SortableCardProps) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: card.id,
+  });
   return (
     <div
       ref={setNodeRef}
@@ -714,9 +694,7 @@ function CardChip({
       }}
     >
       <div style={s.cardTop}>
-        <span style={{ ...s.badge, background: sm.bg, color: sm.color }}>
-          {sm.label}
-        </span>
+        <span style={{ ...s.badge, background: sm.bg, color: sm.color }}>{sm.label}</span>
         <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
           {due.state !== "none" && (
             <span
@@ -788,9 +766,7 @@ function CardChip({
 
       {due.state !== "none" && (
         <div style={s.metaRow}>
-          <span style={{ ...s.metaText, color: due.color }}>
-            {formatDue(card.dueDate)}
-          </span>
+          <span style={{ ...s.metaText, color: due.color }}>{formatDue(card.dueDate)}</span>
           <span style={{ ...s.metaText, color: "var(--faint)" }}>·</span>
           <span style={{ ...s.metaText, color: due.color }}>{due.label}</span>
         </div>

@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState, type RefObject } from 'react'
+import { useEffect, useRef, useState, type RefObject } from "react";
 
 const FOCUSABLE =
-  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 /**
  * Keeps keyboard focus inside a dialog while it is mounted.
@@ -18,56 +18,56 @@ export function useFocusTrap<T extends HTMLElement>(
   onEscape?: () => void,
 ): void {
   // Latest callback in a ref so an inline function does not re-run the effect and lose the saved focus.
-  const escapeRef = useRef(onEscape)
+  const escapeRef = useRef(onEscape);
   useEffect(() => {
-    escapeRef.current = onEscape
-  })
+    escapeRef.current = onEscape;
+  });
 
   // Read during the first render, before children such as an autofocused input take focus,
   // so we remember the element that opened the dialog rather than something inside it.
   const [previous] = useState<HTMLElement | null>(() =>
     document.activeElement instanceof HTMLElement ? document.activeElement : null,
-  )
+  );
 
   useEffect(() => {
-    const el = ref.current
-    if (!el) return
+    const el = ref.current;
+    if (!el) return;
 
-    const focusables = (): HTMLElement[] => [...el.querySelectorAll<HTMLElement>(FOCUSABLE)]
+    const focusables = (): HTMLElement[] => [...el.querySelectorAll<HTMLElement>(FOCUSABLE)];
 
     if (!el.contains(document.activeElement)) {
-      if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '-1')
-      ;(focusables()[0] ?? el).focus()
+      if (!el.hasAttribute("tabindex")) el.setAttribute("tabindex", "-1");
+      (focusables()[0] ?? el).focus();
     }
 
     const onKeyDown = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape' && escapeRef.current) {
-        e.stopPropagation()
-        escapeRef.current()
-        return
+      if (e.key === "Escape" && escapeRef.current) {
+        e.stopPropagation();
+        escapeRef.current();
+        return;
       }
-      if (e.key !== 'Tab') return
-      const items = focusables()
+      if (e.key !== "Tab") return;
+      const items = focusables();
       if (items.length === 0) {
-        e.preventDefault()
-        return
+        e.preventDefault();
+        return;
       }
-      const first = items[0]
-      const last = items[items.length - 1]
-      const active = document.activeElement
+      const first = items[0];
+      const last = items[items.length - 1];
+      const active = document.activeElement;
       if (e.shiftKey && (active === first || !el.contains(active))) {
-        e.preventDefault()
-        last.focus()
+        e.preventDefault();
+        last.focus();
       } else if (!e.shiftKey && (active === last || !el.contains(active))) {
-        e.preventDefault()
-        first.focus()
+        e.preventDefault();
+        first.focus();
       }
-    }
+    };
 
-    document.addEventListener('keydown', onKeyDown)
+    document.addEventListener("keydown", onKeyDown);
     return () => {
-      document.removeEventListener('keydown', onKeyDown)
-      previous?.focus?.()
-    }
-  }, [ref, previous])
+      document.removeEventListener("keydown", onKeyDown);
+      previous?.focus?.();
+    };
+  }, [ref, previous]);
 }
