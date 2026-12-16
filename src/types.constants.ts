@@ -30,17 +30,15 @@ export const BACKDROPS: Backdrop[] = [
     "qingbao-meng-01_igFr7hd4",
     "ran-liwen-y8JAcW8i53M",
     "urban-vintage-78A265wPiO4",
-  ].map(
-    (file, i): Backdrop => ({
-      id: `photo-${i + 1}`,
-      label: `Photo ${i + 1}`,
-      style: {
-        backgroundImage: `url('/backdrops/${file}.webp')`,
-        backgroundSize: "cover",
-        backgroundPosition: "center",
-      },
-    }),
-  ),
+  ].map((file, i): Backdrop => ({
+    id: `photo-${i + 1}`,
+    label: `Photo ${i + 1}`,
+    style: {
+      backgroundImage: `url('/backdrops/${file}.webp')`,
+      backgroundSize: "cover",
+      backgroundPosition: "center",
+    },
+  })),
 ];
 
 export const Ctx = createContext<PomodoroContextType | null>(

@@ -76,7 +76,12 @@ describe("CardModal", () => {
   });
 
   it("preloads an existing card and keeps its id on save", async () => {
-    const card = makeCard({ id: "keep-me", title: "Old title", tags: ["x"], dueDate: "2026-06-10" });
+    const card = makeCard({
+      id: "keep-me",
+      title: "Old title",
+      tags: ["x"],
+      dueDate: "2026-06-10",
+    });
     const { user, onSave } = setup({ card });
     expect(screen.getByRole("dialog", { name: "Edit card" })).toBeInTheDocument();
     const title = screen.getByPlaceholderText("Card title");
@@ -84,7 +89,11 @@ describe("CardModal", () => {
     await user.clear(title);
     await user.type(title, "New title");
     await user.click(screen.getByRole("button", { name: "Save changes" }));
-    expect(onSave.mock.calls[0][0]).toMatchObject({ id: "keep-me", title: "New title", tags: ["x"] });
+    expect(onSave.mock.calls[0][0]).toMatchObject({
+      id: "keep-me",
+      title: "New title",
+      tags: ["x"],
+    });
   });
 
   it("adds subcards and toggles them", async () => {
@@ -121,7 +130,10 @@ describe("CardModal", () => {
     await user.type(screen.getByPlaceholderText(/paste url/i), "example.com{Enter}");
     expect(await screen.findByText("https://example.com")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Add card" }));
-    expect(onSave.mock.calls[0][0].links[0]).toMatchObject({ url: "https://example.com", title: "https://example.com" });
+    expect(onSave.mock.calls[0][0].links[0]).toMatchObject({
+      url: "https://example.com",
+      title: "https://example.com",
+    });
     vi.unstubAllGlobals();
   });
 });

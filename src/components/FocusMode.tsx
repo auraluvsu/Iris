@@ -1,12 +1,5 @@
 import { useState, useEffect, useRef, CSSProperties } from "react";
-import {
-  X,
-  Plus,
-  CheckCircle2,
-  Circle,
-  Timer,
-  ChevronDown,
-} from "lucide-react";
+import { X, Plus, CheckCircle2, Circle, Timer, ChevronDown } from "lucide-react";
 import { getDueState, formatDue } from "../utils/dueDate";
 import { load, save, isArray } from "../utils/storage";
 import { toDateString } from "../utils/recurrence";
@@ -34,11 +27,7 @@ interface FocusModeProps {
   onCardDone: (id: string) => void;
 }
 
-export default function FocusMode({
-  cards,
-  onClose,
-  onCardDone,
-}: FocusModeProps) {
+export default function FocusMode({ cards, onClose, onCardDone }: FocusModeProps) {
   const pom = usePomodoro();
   const mobile = useIsMobile();
   const overlayRef = useRef<HTMLDivElement>(null);
@@ -85,9 +74,7 @@ export default function FocusMode({
     onCardDone(id);
   };
 
-  const allDone =
-    focusCards.length > 0 &&
-    focusCards.every((c) => completedIds.includes(c.id));
+  const allDone = focusCards.length > 0 && focusCards.every((c) => completedIds.includes(c.id));
 
   const handleClose = (): void => {
     setVisible(false);
@@ -122,7 +109,11 @@ export default function FocusMode({
           </span>
         </div>
         <button
-          style={mobile ? { ...s.closeBtn, minWidth: 44, minHeight: 44, justifyContent: "center" } : s.closeBtn}
+          style={
+            mobile
+              ? { ...s.closeBtn, minWidth: 44, minHeight: 44, justifyContent: "center" }
+              : s.closeBtn
+          }
           onClick={handleClose}
           aria-label="Close focus mode"
         >
@@ -164,9 +155,7 @@ export default function FocusMode({
                   const sm = STATUS_META[card.status] || STATUS_META.lenient;
                   const due = getDueState(card.dueDate);
                   const isTimer = pom.cardId === card.id;
-                  const progress = isTimer
-                    ? 1 - pom.remaining / pom.phaseTotal
-                    : 0;
+                  const progress = isTimer ? 1 - pom.remaining / pom.phaseTotal : 0;
                   const circ = 2 * Math.PI * 10;
 
                   return (
@@ -182,16 +171,10 @@ export default function FocusMode({
                         style={s.doneBtn}
                         onClick={() => !done && markDone(card.id)}
                         disabled={done}
-                        aria-label={
-                          done ? `${card.title} is done` : `Mark ${card.title} done`
-                        }
+                        aria-label={done ? `${card.title} is done` : `Mark ${card.title} done`}
                       >
                         {done ? (
-                          <CheckCircle2
-                            size={22}
-                            color="var(--jade)"
-                            fill="var(--jade-glow)"
-                          />
+                          <CheckCircle2 size={22} color="var(--jade)" fill="var(--jade-glow)" />
                         ) : (
                           <Circle size={22} color="var(--faint)" />
                         )}
@@ -236,9 +219,7 @@ export default function FocusMode({
                               <div key={sub.id} style={s.subItem}>
                                 <span
                                   style={{
-                                    color: sub.done
-                                      ? "var(--jade)"
-                                      : "var(--faint)",
+                                    color: sub.done ? "var(--jade)" : "var(--faint)",
                                     fontSize: 12,
                                   }}
                                 >
@@ -247,12 +228,8 @@ export default function FocusMode({
                                 <span
                                   style={{
                                     fontSize: 12,
-                                    color: sub.done
-                                      ? "var(--muted)"
-                                      : "var(--text)",
-                                    textDecoration: sub.done
-                                      ? "line-through"
-                                      : "none",
+                                    color: sub.done ? "var(--muted)" : "var(--text)",
+                                    textDecoration: sub.done ? "line-through" : "none",
                                   }}
                                 >
                                   {sub.title}
@@ -281,11 +258,7 @@ export default function FocusMode({
                                   cy="14"
                                   r="10"
                                   fill="none"
-                                  stroke={
-                                    pom.phase === "break"
-                                      ? "var(--pressing)"
-                                      : "var(--jade)"
-                                  }
+                                  stroke={pom.phase === "break" ? "var(--pressing)" : "var(--jade)"}
                                   strokeWidth="2"
                                   strokeDasharray={circ}
                                   strokeDashoffset={circ * (1 - progress)}
@@ -300,10 +273,7 @@ export default function FocusMode({
                                 style={{
                                   fontFamily: "'DM Mono', monospace",
                                   fontSize: 13,
-                                  color:
-                                    pom.phase === "break"
-                                      ? "var(--pressing)"
-                                      : "var(--jade)",
+                                  color: pom.phase === "break" ? "var(--pressing)" : "var(--jade)",
                                 }}
                               >
                                 {pom.fmt(pom.remaining)}
@@ -331,9 +301,7 @@ export default function FocusMode({
                               <Timer size={12} /> Focus
                             </button>
                           )}
-                          <span style={s.sessions}>
-                            {pom.sessions[card.id] || 0}🍅
-                          </span>
+                          <span style={s.sessions}>{pom.sessions[card.id] || 0}🍅</span>
                         </div>
                       )}
                     </div>
@@ -343,14 +311,9 @@ export default function FocusMode({
             )}
 
             <div style={s.pickerSection}>
-              <button
-                style={s.pickerToggle}
-                onClick={() => setPicking((p) => !p)}
-              >
+              <button style={s.pickerToggle} onClick={() => setPicking((p) => !p)}>
                 <Plus size={13} />
-                {focusCards.length === 0
-                  ? "Select cards to focus on"
-                  : "Manage cards"}
+                {focusCards.length === 0 ? "Select cards to focus on" : "Manage cards"}
                 <ChevronDown
                   size={12}
                   style={{
@@ -369,38 +332,28 @@ export default function FocusMode({
                     cards
                       .filter((c) => c.stage !== "done")
                       .map((card) => {
-                        const sm =
-                          STATUS_META[card.status] || STATUS_META.lenient;
+                        const sm = STATUS_META[card.status] || STATUS_META.lenient;
                         const selected = selectedIds.includes(card.id);
-                        const atMax =
-                          selectedIds.length >= MAX_CARDS && !selected;
+                        const atMax = selectedIds.length >= MAX_CARDS && !selected;
                         return (
                           <button
                             key={card.id}
                             onClick={() => !atMax && togglePick(card.id)}
                             style={{
                               ...s.pickItem,
-                              borderColor: selected
-                                ? "var(--jade)"
-                                : "var(--border)",
-                              background: selected
-                                ? "var(--jade-glow)"
-                                : "var(--elevated)",
+                              borderColor: selected ? "var(--jade)" : "var(--border)",
+                              background: selected ? "var(--jade-glow)" : "var(--elevated)",
                               opacity: atMax ? 0.4 : 1,
                               cursor: atMax ? "not-allowed" : "pointer",
                             }}
                           >
-                            <span
-                              style={{ ...s.pickDot, background: sm.color }}
-                            />
+                            <span style={{ ...s.pickDot, background: sm.color }} />
                             <span style={s.pickTitle}>{card.title}</span>
                             <span
                               style={{
                                 fontFamily: "'DM Mono', monospace",
                                 fontSize: 10,
-                                color: selected
-                                  ? "var(--urgent)"
-                                  : "var(--faint)",
+                                color: selected ? "var(--urgent)" : "var(--faint)",
                               }}
                             >
                               {selected ? "✕ remove" : atMax ? "full" : "+ add"}
@@ -410,9 +363,7 @@ export default function FocusMode({
                       })
                   )}
                   {selectedIds.length >= MAX_CARDS && (
-                    <p style={s.hintText}>
-                      Remove a card above to swap it out.
-                    </p>
+                    <p style={s.hintText}>Remove a card above to swap it out.</p>
                   )}
                 </div>
               )}

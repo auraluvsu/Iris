@@ -17,11 +17,7 @@ interface BackdropPickerProps {
   onClose: () => void;
 }
 
-export default function BackdropPicker({
-  current,
-  onChange,
-  onClose,
-}: BackdropPickerProps) {
+export default function BackdropPicker({ current, onChange, onClose }: BackdropPickerProps) {
   const mobile = useIsMobile();
   const panelRef = useRef<HTMLDivElement>(null);
   useFocusTrap(panelRef, onClose);

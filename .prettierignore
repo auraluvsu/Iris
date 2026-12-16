@@ -1,0 +1,11 @@
+node_modules
+dist
+build
+coverage
+.vite
+.env
+package-lock.json
+backend/src/generated
+backend/prisma/migrations
+playwright-report
+test-results

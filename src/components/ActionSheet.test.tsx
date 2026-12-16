@@ -39,7 +39,12 @@ describe("ActionSheet", () => {
     const onClose = vi.fn();
     const user = userEvent.setup();
     render(
-      <ActionSheet title="T" actions={[{ id: "go", label: "Go" }]} onSelect={onSelect} onClose={onClose} />,
+      <ActionSheet
+        title="T"
+        actions={[{ id: "go", label: "Go" }]}
+        onSelect={onSelect}
+        onClose={onClose}
+      />,
     );
     await user.click(screen.getByRole("button", { name: "Cancel" }));
     await user.keyboard("{Escape}");

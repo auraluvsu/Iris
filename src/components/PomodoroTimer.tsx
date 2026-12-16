@@ -12,33 +12,20 @@ export function PomodoroInline({ cardId, cardTitle }: PomodoroInlineProps) {
   const pom = usePomodoro();
   const isThis = pom.cardId === cardId;
   const sessions = pom.sessions[cardId] || 0;
-  const progress = isThis
-    ? 1 - pom.remaining / pom.phaseTotal
-    : 0;
+  const progress = isThis ? 1 - pom.remaining / pom.phaseTotal : 0;
 
   return (
     <div style={s.wrap}>
       <div style={s.row}>
         <div style={s.ringWrap}>
           <svg width="52" height="52" viewBox="0 0 52 52">
+            <circle cx="26" cy="26" r="22" fill="none" stroke="var(--border)" strokeWidth="3" />
             <circle
               cx="26"
               cy="26"
               r="22"
               fill="none"
-              stroke="var(--border)"
-              strokeWidth="3"
-            />
-            <circle
-              cx="26"
-              cy="26"
-              r="22"
-              fill="none"
-              stroke={
-                isThis && pom.phase === "break"
-                  ? "var(--pressing)"
-                  : "var(--jade)"
-              }
+              stroke={isThis && pom.phase === "break" ? "var(--pressing)" : "var(--jade)"}
               strokeWidth="3"
               strokeDasharray={`${2 * Math.PI * 22}`}
               strokeDashoffset={`${2 * Math.PI * 22 * (1 - progress)}`}
@@ -56,10 +43,7 @@ export function PomodoroInline({ cardId, cardTitle }: PomodoroInlineProps) {
           <span
             style={{
               ...s.phaseLabel,
-              color:
-                isThis && pom.phase === "break"
-                  ? "var(--pressing)"
-                  : "var(--jade)",
+              color: isThis && pom.phase === "break" ? "var(--pressing)" : "var(--jade)",
             }}
           >
             {isThis ? (pom.phase === "work" ? "Focus" : "Break") : "Pomodoro"}
@@ -67,9 +51,7 @@ export function PomodoroInline({ cardId, cardTitle }: PomodoroInlineProps) {
           <span style={s.sessionCount}>
             {sessions} session{sessions !== 1 ? "s" : ""} completed
           </span>
-          {isThis && pom.floating && (
-            <span style={s.floatHint}>Running in background</span>
-          )}
+          {isThis && pom.floating && <span style={s.floatHint}>Running in background</span>}
         </div>
 
         <div style={s.controls}>
@@ -114,10 +96,7 @@ export function PomodoroInline({ cardId, cardTitle }: PomodoroInlineProps) {
           >
             Timer running on another card
           </span>
-          <button
-            style={s.switchBtn}
-            onClick={() => pom.start(cardId, cardTitle)}
-          >
+          <button style={s.switchBtn} onClick={() => pom.start(cardId, cardTitle)}>
             Switch here
           </button>
         </div>
@@ -131,22 +110,14 @@ export function PomodoroFloating() {
   const mobile = useIsMobile();
   if (!pom.cardId || !pom.floating) return null;
 
-  const progress =
-    1 - pom.remaining / pom.phaseTotal;
+  const progress = 1 - pom.remaining / pom.phaseTotal;
   const accent = pom.phase === "break" ? "var(--pressing)" : "var(--jade)";
   const circ = 2 * Math.PI * 14;
 
   return (
     <div style={mobile ? { ...f.wrap, ...f.wrapMobile } : f.wrap} className="float-enter">
       <svg width="36" height="36" viewBox="0 0 36 36" style={{ flexShrink: 0 }}>
-        <circle
-          cx="18"
-          cy="18"
-          r="14"
-          fill="none"
-          stroke="var(--border)"
-          strokeWidth="2.5"
-        />
+        <circle cx="18" cy="18" r="14" fill="none" stroke="var(--border)" strokeWidth="2.5" />
         <circle
           cx="18"
           cy="18"
@@ -163,9 +134,7 @@ export function PomodoroFloating() {
       </svg>
 
       <div style={f.info}>
-        <span style={{ ...f.time, color: accent }}>
-          {pom.fmt(pom.remaining)}
-        </span>
+        <span style={{ ...f.time, color: accent }}>{pom.fmt(pom.remaining)}</span>
         <span style={f.title} title={pom.cardTitle}>
           {pom.cardTitle}
         </span>

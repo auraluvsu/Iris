@@ -1,13 +1,5 @@
 import { useState, useRef, CSSProperties, ReactNode } from "react";
-import {
-  X,
-  Plus,
-  Trash2,
-  Link,
-  ExternalLink,
-  Loader,
-  Archive,
-} from "lucide-react";
+import { X, Plus, Trash2, Link, ExternalLink, Loader, Archive } from "lucide-react";
 import { getDueState } from "../utils/dueDate";
 import { addTag } from "../utils/tags";
 import { useFocusTrap } from "../utils/useFocusTrap";
@@ -111,9 +103,7 @@ export default function CardModal({
   };
 
   const toggleSubcard = (id: string): void =>
-    setSubcards((prev) =>
-      prev.map((s) => (s.id === id ? { ...s, done: !s.done } : s)),
-    );
+    setSubcards((prev) => prev.map((s) => (s.id === id ? { ...s, done: !s.done } : s)));
 
   const deleteSubcard = (id: string): void =>
     setSubcards((prev) => prev.filter((s) => s.id !== id));
@@ -126,9 +116,7 @@ export default function CardModal({
     setNewLink("");
     let pageTitle = url;
     try {
-      const res = await fetch(
-        `https://api.allorigins.win/get?url=${encodeURIComponent(url)}`,
-      );
+      const res = await fetch(`https://api.allorigins.win/get?url=${encodeURIComponent(url)}`);
       const data = await res.json();
       const match = data.contents?.match(/<title[^>]*>([^<]+)<\/title>/i);
       if (match) pageTitle = match[1].trim();
@@ -136,14 +124,10 @@ export default function CardModal({
       /* fall back to URL */
     }
     setFetching(false);
-    setLinks((prev) => [
-      ...prev,
-      { id: crypto.randomUUID(), url, title: pageTitle },
-    ]);
+    setLinks((prev) => [...prev, { id: crypto.randomUUID(), url, title: pageTitle }]);
   };
 
-  const deleteLink = (id: string): void =>
-    setLinks((prev) => prev.filter((l) => l.id !== id));
+  const deleteLink = (id: string): void => setLinks((prev) => prev.filter((l) => l.id !== id));
 
   return (
     <div
@@ -254,8 +238,7 @@ export default function CardModal({
                     onClick={() => setStatus(st.value)}
                     style={{
                       ...s.pill,
-                      borderColor:
-                        status === st.value ? st.color : "var(--border)",
+                      borderColor: status === st.value ? st.color : "var(--border)",
                       color: status === st.value ? st.color : "var(--muted)",
                       background:
                         status === st.value
@@ -277,12 +260,9 @@ export default function CardModal({
                     onClick={() => setStage(st.value)}
                     style={{
                       ...s.pill,
-                      borderColor:
-                        stage === st.value ? "var(--jade)" : "var(--border)",
-                      color:
-                        stage === st.value ? "var(--jade)" : "var(--muted)",
-                      background:
-                        stage === st.value ? "var(--jade-glow)" : "transparent",
+                      borderColor: stage === st.value ? "var(--jade)" : "var(--border)",
+                      color: stage === st.value ? "var(--jade)" : "var(--muted)",
+                      background: stage === st.value ? "var(--jade-glow)" : "transparent",
                     }}
                   >
                     {st.label}
@@ -298,15 +278,11 @@ export default function CardModal({
                 type="date"
                 value={dueDate}
                 onChange={(e) => setDueDate(e.target.value)}
-                style={
-                  { ...s.input, flex: 1 } as CSSProperties
-                }
+                style={{ ...s.input, flex: 1 } as CSSProperties}
               />
               {dueDate && (
                 <>
-                  <span style={{ ...s.dueLabel, color: due.color }}>
-                    {due.label}
-                  </span>
+                  <span style={{ ...s.dueLabel, color: due.color }}>{due.label}</span>
                   <button style={s.clearDue} onClick={() => setDueDate("")}>
                     <X size={11} />
                   </button>
@@ -340,16 +316,11 @@ export default function CardModal({
 
           {isEdit && (
             <Field label="Pomodoro timer">
-              <PomodoroInline
-                cardId={card!.id!}
-                cardTitle={card!.title || title}
-              />
+              <PomodoroInline cardId={card!.id!} cardTitle={card!.title || title} />
             </Field>
           )}
 
-          <Field
-            label={`Subcards (${subcards.filter((s) => s.done).length}/${subcards.length})`}
-          >
+          <Field label={`Subcards (${subcards.filter((s) => s.done).length}/${subcards.length})`}>
             <div style={s.subList}>
               {subcards.map((sub) => (
                 <div key={sub.id} style={s.subRow}>
@@ -419,11 +390,7 @@ export default function CardModal({
             <div style={s.linkList}>
               {links.map((lnk) => (
                 <div key={lnk.id} style={s.linkRow}>
-                  <Link
-                    size={12}
-                    color="var(--jade)"
-                    style={{ flexShrink: 0 }}
-                  />
+                  <Link size={12} color="var(--jade)" style={{ flexShrink: 0 }} />
                   <a
                     href={lnk.url}
                     target="_blank"
@@ -472,10 +439,7 @@ export default function CardModal({
                   aria-label="Add link"
                 >
                   {fetching ? (
-                    <Loader
-                      size={13}
-                      style={{ animation: "spin 1s linear infinite" }}
-                    />
+                    <Loader size={13} style={{ animation: "spin 1s linear infinite" }} />
                   ) : (
                     <Plus size={13} />
                   )}
