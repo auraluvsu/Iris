@@ -1,253 +1,104 @@
-# Task Tracker
+# Iris
 
-A modern, feature-rich task management application built with React and Vite. Organize your work, maintain focus, and track productivity with an intuitive kanban-style board and integrated Pomodoro timer.
+A client-only task board built with React, TypeScript and Vite. Everything is stored in your browser's `localStorage`: there is no account and no backend.
 
 ## Features
 
-### Task Management
-- **Kanban Board**: Organize tasks across three stages—Yet to Start, Working On, and Done
-- **Priority Levels**: Assign tasks one of three priority levels (Urgent, Pressing, Lenient) with visual indicators
-- **Drag & Drop**: Reorder tasks within columns using drag-and-drop functionality
-- **Due Dates**: Set and track due dates for tasks with visual urgency indicators
-- **Subtasks & Links**: Add subtasks to break down work and include reference links.
+### Cards
 
-### Focus Mode
-- **Daily Focus Selection**: Pick up to 3 tasks each day to focus on
-- **Focused Workspace**: Dedicated modal view showing only selected tasks
-- **Task Completion**: Mark tasks as done directly from focus mode
-- **Daily Reset**: Focus selection resets each day
+- **Kanban board** with three stages: Yet to Start, Working On and Done. Drag cards between columns, or use the keyboard (dnd-kit's keyboard sensor).
+- **Priority** (Urgent, Pressing, Lenient), **due dates** with overdue and due-soon indicators, **tags**, **subtasks** and **links**.
+- **Recurring cards** (daily, weekly, monthly). Completing one creates the next occurrence.
+- **Search and filters** by text, priority and tag.
+- **Archive and undo.** Archive cards to clear the board and restore them later. Destructive actions show an undo toast.
 
-### Pomodoro Timer
-- **Floating Timer**: Persistent Pomodoro timer that stays visible while working
-- **Session Tracking**: Configurable work and break durations
-- **Context Integration**: Timer state persists across page navigation
+### Lists
 
-### Archive & Organization
-- **Archive Completed Tasks**: Move tasks out of sight when they're no longer active
-- **Archive Drawer**: View and restore archived tasks anytime
-- **Persistent Storage**: All data is saved to browser localStorage
+Standalone checklist, bullet and numbered lists. A list item can be promoted to a card.
 
-### Data Management
-- **JSON Export**: Export your tasks as JSON for backup or external use
-- **Customizable Backdrops**: Choose from multiple background themes
+### Calendar
 
-## Getting Started
+Cards with due dates laid out on a month grid, with an agenda for the selected day.
 
-### Prerequisites
-- Node.ts (v18 or later recommended)
-- npm or yarn
+### Focus mode
 
-### Installation
+Pick up to three cards for today. The selection resets each day (stored per local date).
 
-1. Clone the repository:
+### Pomodoro timer
+
+- A global work and break timer you can attach to a card. Session counts are kept per card.
+- Work, break and long-break lengths, an optional sound and an optional browser notification are set in **Settings**.
+- The countdown is based on a wall-clock end time, so it stays accurate in a background tab.
+
+### Stats
+
+Cards completed per day for the last 7 days, and Pomodoro sessions per card.
+
+### Settings, backup and themes
+
+- Light, dark or system theme, plus 14 photo backdrops.
+- **Export** all data as JSON and **import** it back. Files carry a schema version, and older data is upgraded on load.
+
+### Keyboard shortcuts
+
+Press `?` in the app for the full list.
+
+| Key | Action |
+| --- | --- |
+| `/` or `n` | New card |
+| `s` | Search cards |
+| `f` | Focus mode |
+| `p` | Pause or resume the timer |
+| `1` `2` `3` | Cards, Lists, Calendar |
+| `,` | Settings |
+| `?` | Shortcut help |
+
+### Mobile and offline
+
+- Phone layout at 700px and below: a bottom navigation bar, stage tabs on the board, a floating add button, and bottom-sheet dialogs. Long-press a card to drag it.
+- Installable as a PWA. In production a service worker caches the app shell and the Google Fonts files, so the app loads offline after the first visit.
+
+## Getting started
+
+You need Node.js 22 (what CI uses) and npm.
+
 ```bash
-git clone git@github.com/auraluvsu/iris.git
-cd iris
-```
-
-2. Install dependencies:
-```bash
+git clone https://github.com/auraluvsu/Iris.git
+cd Iris
 npm install
-```
-
-### Development
-
-Start the development server with hot module reloading:
-```bash
 npm run dev
 ```
 
-The app will be available at `http://localhost:5173` (or another port if 5173 is in use).
+The app is at `http://localhost:5173`.
 
-### Build for Production
+## Scripts
 
-Create an optimized build:
-```bash
-npm run build
-```
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Vite dev server |
+| `npm run build` | Production build into `dist/` (does not typecheck) |
+| `npm run preview` | Serve the production build locally |
+| `npm run typecheck` | `tsc --noEmit` |
+| `npm run lint` | ESLint |
+| `npm test` | Vitest unit and component tests (jsdom) |
+| `npm run test:e2e` | Playwright end-to-end tests (desktop Chrome and a Pixel 7 profile) |
 
-The production-ready files will be in the `dist/` directory.
+CI runs typecheck, lint, tests and build, then the Playwright suite. Run `npx playwright install chromium` once before the first e2e run.
 
-### Preview Production Build
+## Data and privacy
 
-Preview the built app locally:
-```bash
-npm run preview
-```
+All data stays in `localStorage` on your device. The one network call the app makes on its own is fetching a link's page title when you add a link to a card, which goes through the third-party `api.allorigins.win` proxy. Fonts come from Google Fonts.
 
-## Usage
-
-### Accessing the App
-1. Open the application in your browser
-3. You'll be taken to the Tasks page
-
-### Managing Tasks
-
-**Creating a Task:**
-- Click the "+" button in the header to open the task creation modal
-- Enter the task title and optional description
-- Set a priority level and due date if needed
-- Save the task
-
-**Editing a Task:**
-- Click on any task card to open the editing modal
-- Modify title, description, priority, due date, subtasks, or links
-- Save changes or delete the task
-
-**Moving Tasks:**
-- Drag task cards between columns (Yet to Start → Working On → Done)
-- Reorder cards within the same column by dragging
-- Click the Archive icon to move completed tasks to the archive
-
-**Archiving Tasks:**
-- Click the Archive icon on a task to move it to the archive
-- Access archived tasks via the Archive button in the top right
-- Click a task in the archive to restore it
-
-### Using Focus Mode
-
-1. Click the **Focus** button in the top bar
-2. In the selection screen, choose up to 3 tasks to focus on
-3. View your selected tasks in a dedicated workspace
-4. Use the Pomodoro timer to track work sessions
-5. Mark tasks as complete directly from focus mode
-6. Close focus mode to return to the full task board
-
-Your daily focus selection is saved and persists until the next day.
-
-### Using the Pomodoro Timer
-
-- The floating timer is always visible in the bottom right
-- Click to start/pause the timer
-- Standard Pomodoro intervals are configurable
-- Notifications alert you when a session ends (if your browser supports it)
-
-### Viewing Due Dates
-
-- Tasks with due dates show a visual indicator
-- Color coding indicates urgency:
-  - **Red**: Urgent (due soon or overdue)
-  - **Yellow**: Pressing (due within a few days)
-  - **Gray**: Lenient (due further in the future)
-
-### Customizing the Theme
-
-- Click the **Palette** icon in the top bar
-- Select from available background themes
-- Your selection is saved automatically
-
-### Exporting Tasks
-
-- Click the **Link** icon in the top bar
-- Your tasks are exported as JSON and available for download
-- Useful for backup or importing into other tools
-
-## Project Structure
+## Project layout
 
 ```
-task-tracker/
-├── src/
-│   ├── components/          # Reusable React components
-│   │   ├── CardModal.tsx    # Task creation/editing modal
-│   │   ├── FocusMode.tsx    # Focus mode workspace
-│   │   ├── PomodoroTimer.tsx # Pomodoro timer component
-│   │   ├── ArchiveDrawer.tsx # Archive management
-│   │   ├── Topbar.tsx       # Navigation and controls
-│   │   └── BackdropPicker.tsx # Theme selection
-│   ├── pages/               # Page-level components
-│   │   ├── TasksPage.tsx    # Main kanban board
-│   │   └── ListsPage.tsx    # Additional lists view
-│   ├── utils/
-│   │   ├── pomodoroContext.tsx # Pomodoro state management
-│   │   ├── dueDate.ts       # Due date utilities
-│   │   └── exportData.ts    # Data export functionality
-│   ├── App.tsx              # Root component
-│   ├── main.tsx             # Entry point
-│   └── index.css            # Global styles
-├── public/                  # Static assets
-├── index.html               # HTML template
-├── vite.config.ts          # Vite configuration
-├── eslint.config.ts        # ESLint rules
-├── package.json            # Dependencies and scripts
-└── README.md              # This file
+src/
+  App.tsx            shell, page switch, global shortcuts
+  pages/             TasksPage, ListsPage, CalendarPage
+  components/        modals, drawers, Topbar, BottomNav, Pomodoro, Focus mode
+  utils/             storage and migrations, recurrence, stats, import/export, hooks
+e2e/                 Playwright specs (desktop and mobile)
+public/              backdrops, service worker, manifest
 ```
 
-## Tech Stack
-
-- **React 19**: Modern UI library with hooks
-- **Vite 8**: Lightning-fast build tool and dev server
-- **dnd-kit**: Headless, unstyled drag-and-drop utilities
-- **Lucide React**: Lightweight icon library
-- **CSS Variables**: Dynamic theming support
-- **Local Storage**: Client-side data persistence
-
-## Code Quality
-
-### Linting
-
-Run ESLint to check code quality:
-```bash
-npm run lint
-```
-
-The project uses ESLint with React-specific rules and hooks validation.
-
-## Security
-
-- Session-based authentication stored in sessionStorage
-- All data stored locally in browser (no server required)
-- Note that any links provided will be fetched from https://api.allorigins.win/geturl= to generate titles
-
-## Browser Compatibility
-
-- Modern browsers with ES6+ support
-- Local Storage support required
-- Drag-and-drop API support for full functionality
-
-## Performance Considerations
-
-- **React Fast Refresh** enabled in development for instant updates
-- **Vite's Module Federation** for efficient bundling
-- **Local Storage** for instant persistence without network calls
-
-## Tips & Best Practices
-
-1. **Set Daily Focus**: Use Focus Mode each morning to pick your top 3 priorities
-2. **Use Pomodoro**: The integrated timer helps maintain productive work sessions
-3. **Archive Regularly**: Move completed tasks to archive to reduce clutter
-4. **Check Due Dates**: Review due date indicators to stay on track
-5. **Export Backups**: Periodically export your tasks as JSON for backup
-
-## Troubleshooting
-
-**Data not persisting?**
-- Check browser's Local Storage settings (not disabled or full)
-- Some browsers restrict Local Storage in private/incognito mode
-- Try exporting data before clearing browser cache
-
-**Drag and drop not working?**
-- Ensure JavaScript is enabled
-- Try refreshing the page
-- Check browser console for any error messages
-
-## Future Enhancements
-
-Potential features for future versions:
-- Cloud sync across devices
-- Recurring tasks and templates
-- Team collaboration features
-- Mobile app version
-- Calendar view for tasks
-- Time tracking and analytics
-
-## License
-
-This project is licensed under the included LICENSE file.
-
-## Support
-
-For issues or feature requests, please create an issue in the project repository.
-
----
-
-Built with ❤️ for productivity and focus.
+See `CLAUDE.md` for conventions and `TODO.md` for open work.

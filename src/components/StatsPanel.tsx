@@ -3,7 +3,7 @@ import { X } from "lucide-react";
 import { usePomodoro } from "../types.constants";
 import { useFocusTrap } from "../utils/useFocusTrap";
 import { load, isCardArray } from "../utils/storage";
-import { completionsByDay, sessionsByCard } from "../utils/stats";
+import { completionsByDay, sessionsByCard, undatedDoneCount } from "../utils/stats";
 import type { Card } from "../types";
 import { useIsMobile } from "../utils/useMediaQuery";
 import { SHEET_MODAL, SHEET_OVERLAY } from "../utils/sheetStyles";
@@ -19,7 +19,7 @@ export default function StatsPanel({ onClose }: StatsPanelProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
   useFocusTrap(dialogRef, onClose);
 
-  const { days, top, total } = useMemo(() => {
+  const { days, top, total, undated } = useMemo(() => {
     const cards = [
       ...load<Card[]>("cards", [], isCardArray),
       ...load<Card[]>("archived", [], isCardArray),
@@ -29,6 +29,7 @@ export default function StatsPanel({ onClose }: StatsPanelProps) {
       days,
       top: sessionsByCard(cards, sessions),
       total: days.reduce((n, d) => n + d.count, 0),
+      undated: undatedDoneCount(cards),
     };
   }, [sessions]);
 
@@ -81,9 +82,12 @@ export default function StatsPanel({ onClose }: StatsPanelProps) {
                 </div>
               ))}
             </div>
-            <p style={s.hint}>
-              Only cards completed after stats were added are counted.
-            </p>
+            {undated > 0 && (
+              <p style={s.hint}>
+                {undated} done {undated === 1 ? "card has" : "cards have"} no completion date
+                (finished before dates were recorded), so {undated === 1 ? "it isn't" : "they aren't"} counted here.
+              </p>
+            )}
           </section>
 
           <section style={s.section}>

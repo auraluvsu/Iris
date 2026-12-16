@@ -27,6 +27,11 @@ export function completionsByDay(cards: Card[], days = 7, today = new Date()): D
   return out
 }
 
+/** Done cards with no `completedAt` (finished before it was recorded); they cannot appear in the weekly chart. */
+export function undatedDoneCount(cards: Card[]): number {
+  return cards.filter((c) => c.stage === 'done' && !c.completedAt).length
+}
+
 export interface CardSessions {
   id: string
   title: string

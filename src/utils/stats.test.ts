@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { completionsByDay, sessionsByCard } from './stats'
+import { completionsByDay, sessionsByCard, undatedDoneCount } from './stats'
 import type { Card } from '../types'
 
 const mk = (over: Partial<Card>): Card => ({
@@ -56,5 +56,16 @@ describe('sessionsByCard', () => {
 
   it('respects the limit', () => {
     expect(sessionsByCard(cards, { a: 1, b: 1, c: 1 }, 2)).toHaveLength(2)
+  })
+})
+
+describe('undatedDoneCount', () => {
+  it('counts only done cards that have no completedAt', () => {
+    const cards = [
+      mk({ id: 'a' }),
+      mk({ id: 'b', completedAt: '2026-06-10T10:00:00' }),
+      mk({ id: 'c', stage: 'todo' }),
+    ]
+    expect(undatedDoneCount(cards)).toBe(1)
   })
 })

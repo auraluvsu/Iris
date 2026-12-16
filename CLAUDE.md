@@ -133,7 +133,7 @@ Read and write through `utils/storage.ts` (`load` never throws and can validate,
 - Dates used as keys (`focus-YYYY-MM-DD`) are local dates from `toDateString()`, never `toISOString()`, which is UTC.
 - `CardModal.addLink()` fetches each link's `<title>` through `https://api.allorigins.win/get?url=…`. This sends every URL the user adds to a third-party proxy. Keep this in mind for any change near it.
 - `dist/` is git-ignored. Don't commit build output.
-- The README may be out of date. It has described a password gate (`VITE_APP_PASSWORD`, `PasswordGate.jsx`) and `.jsx` filenames. Neither exists. Trust the code.
+- The README was rewritten for the current feature set. If it disagrees with the code, trust the code and fix the README.
 - There is no router. Navigation is `useState` in `App.tsx`.
 
 ## Working in this repo
