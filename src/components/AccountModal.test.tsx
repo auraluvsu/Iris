@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import AccountModal from "./AccountModal";
 import * as auth from "../utils/auth";
 import { AccountCtx, type AccountContextType } from "../utils/useAccount";
+import type { Sync } from "../utils/useSync";
 
 vi.mock("../utils/auth", async (original) => ({
   ...(await original<typeof auth>()),
@@ -16,15 +17,16 @@ vi.mock("../utils/auth", async (original) => ({
   signInWithGoogle: vi.fn(),
 }));
 
-function open(over: Partial<AccountContextType> = {}, initialError = "") {
+function open(over: Partial<AccountContextType> = {}, initialError = "", sync: Partial<Sync> = {}) {
+  const fullSync: Sync = { status: "off", choose: vi.fn(), leave: vi.fn(), ...sync };
   const onClose = vi.fn();
   const account = { user: null, refresh: vi.fn(), signOut: vi.fn(), ...over };
   render(
     <AccountCtx.Provider value={account}>
-      <AccountModal onClose={onClose} initialError={initialError} />
+      <AccountModal sync={fullSync} onClose={onClose} initialError={initialError} />
     </AccountCtx.Provider>,
   );
-  return { onClose, ...account };
+  return { onClose, ...account, sync: fullSync };
 }
 
 const button = (name: string): HTMLElement => screen.getByRole("button", { name });
@@ -107,11 +109,33 @@ describe("AccountModal", () => {
     expect(auth.signInWithGoogle).toHaveBeenCalled();
   });
 
+  const me = { user: { id: "u1", email: "me@example.com" } };
+
   it("shows who is signed in and signs out", async () => {
     const user = userEvent.setup();
-    const { signOut } = open({ user: { id: "u1", email: "me@example.com" } });
+    const { sync } = open(me, "", { status: "synced" });
     expect(screen.getByText("me@example.com")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent(/are synced/);
     await user.click(button("Sign out"));
-    expect(signOut).toHaveBeenCalled();
+    expect(sync.leave).toHaveBeenCalledWith(false);
+  });
+
+  it("says so when clearing the device is not safe", async () => {
+    const user = userEvent.setup();
+    const leave = vi.fn().mockRejectedValue(new Error("nothing was removed"));
+    open(me, "", { status: "failed", leave });
+    await user.click(button("Sign out and clear this device"));
+    expect(leave).toHaveBeenCalledWith(true);
+    expect(await screen.findByRole("alert")).toHaveTextContent("nothing was removed");
+  });
+
+  it("asks what to do with another account's data", async () => {
+    const user = userEvent.setup();
+    const { sync } = open(me, "", { status: "choose" });
+    expect(screen.queryByRole("button", { name: /clear this device/ })).toBeNull();
+    await user.click(button("Add to this account"));
+    expect(sync.choose).toHaveBeenCalledWith(true);
+    await user.click(button("Remove from this device"));
+    expect(sync.choose).toHaveBeenCalledWith(false);
   });
 });

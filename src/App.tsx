@@ -20,6 +20,7 @@ import { accountsEnabled } from "./utils/neon";
 import { AUTH_FAILED_PARAM } from "./utils/auth";
 import { AccountProvider } from "./utils/accountContext";
 import { useAccount } from "./utils/useAccount";
+import { useSync } from "./utils/useSync";
 import { moveToStage } from "./utils/recurrence";
 import type { Card } from "./types";
 
@@ -34,6 +35,9 @@ function Dashboard() {
   );
   const [accountOpen, setAccountOpen] = useState(googleFailed);
   const { user } = useAccount();
+  const sync = useSync();
+  // Closing the "whose data is this" question leaves sync paused. The account button asks again.
+  const [chooseLater, setChooseLater] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
   const pom = usePomodoro();
   const mobile = useIsMobile();
@@ -124,10 +128,12 @@ function Dashboard() {
       {helpOpen && <ShortcutsHelp onClose={() => setHelpOpen(false)} />}
       {statsOpen && <StatsPanel onClose={() => setStatsOpen(false)} />}
       {settingsOpen && <SettingsModal onClose={() => setSettingsOpen(false)} />}
-      {accountOpen && (
+      {(accountOpen || (sync.status === "choose" && !chooseLater)) && (
         <AccountModal
+          sync={sync}
           onClose={() => {
             setAccountOpen(false);
+            setChooseLater(true);
             setGoogleFailed(false);
           }}
           initialError={googleFailed ? "Google sign-in did not finish. Try again." : ""}
