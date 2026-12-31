@@ -24,7 +24,7 @@ const isObj = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
 const str = (v: unknown, fallback = ""): string => (typeof v === "string" ? v : fallback);
 
-function sanitizeCard(raw: unknown): Card | null {
+export function sanitizeCard(raw: unknown): Card | null {
   if (!isObj(raw) || typeof raw.id !== "string" || typeof raw.title !== "string") return null;
   const subcards = Array.isArray(raw.subcards) ? raw.subcards : [];
   const links = Array.isArray(raw.links) ? raw.links : [];
@@ -58,7 +58,7 @@ function sanitizeCard(raw: unknown): Card | null {
   return card;
 }
 
-function sanitizeList(raw: unknown): TaskList | null {
+export function sanitizeList(raw: unknown): TaskList | null {
   if (!isObj(raw) || typeof raw.id !== "string" || typeof raw.name !== "string") return null;
   const items = Array.isArray(raw.items) ? raw.items : [];
   return {
