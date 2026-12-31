@@ -9,6 +9,8 @@ export default defineConfig({
     environment: "jsdom",
     setupFiles: ["./src/test/setup.ts"],
     css: false,
+    // Tests never talk to Neon, whatever .env.local says.
+    env: { VITE_NEON_AUTH_URL: "", VITE_NEON_DATA_API_URL: "" },
     exclude: ["e2e/**", "node_modules/**", "dist/**"],
   },
 });
