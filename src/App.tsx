@@ -7,6 +7,7 @@ import CalendarPage from "./pages/CalendarPage";
 import FocusMode from "./components/FocusMode";
 import SettingsModal from "./components/SettingsModal";
 import StatsPanel from "./components/StatsPanel";
+import AccountModal from "./components/AccountModal";
 import ShortcutsHelp from "./components/ShortcutsHelp";
 import BottomNav from "./components/BottomNav";
 import { useIsMobile } from "./utils/useMediaQuery";
@@ -15,6 +16,10 @@ import { usePomodoro } from "./types.constants";
 import { PomodoroFloating } from "./components/PomodoroTimer";
 import { PomodoroProvider } from "./utils/pomodoroContext";
 import { load, save, isCardArray } from "./utils/storage";
+import { accountsEnabled } from "./utils/neon";
+import { AUTH_FAILED_PARAM } from "./utils/auth";
+import { AccountProvider } from "./utils/accountContext";
+import { useAccount } from "./utils/useAccount";
 import { moveToStage } from "./utils/recurrence";
 import type { Card } from "./types";
 
@@ -24,6 +29,11 @@ function Dashboard() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [statsOpen, setStatsOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [googleFailed, setGoogleFailed] = useState(
+    () => accountsEnabled && new URLSearchParams(window.location.search).has(AUTH_FAILED_PARAM),
+  );
+  const [accountOpen, setAccountOpen] = useState(googleFailed);
+  const { user } = useAccount();
   const searchRef = useRef<HTMLInputElement>(null);
   const pom = usePomodoro();
   const mobile = useIsMobile();
@@ -77,6 +87,11 @@ function Dashboard() {
     return () => window.removeEventListener("keydown", handler);
   }, [focusOpen, settingsOpen, statsOpen, helpOpen, pom]);
 
+  // Drop the failure marker so a reload does not show the message again.
+  useEffect(() => {
+    if (googleFailed) window.history.replaceState(null, "", window.location.pathname);
+  }, [googleFailed]);
+
   useEffect(() => {
     requestAnimationFrame(() => setTimeout(() => setVisible(true), 30));
   }, []);
@@ -98,6 +113,8 @@ function Dashboard() {
         onFocus={() => setFocusOpen(true)}
         onSettings={() => setSettingsOpen(true)}
         onStats={() => setStatsOpen(true)}
+        onAccount={accountsEnabled ? () => setAccountOpen(true) : undefined}
+        signedIn={user !== null}
       />
       {page === "tasks" && <TasksPage key={reloadKey} searchRef={searchRef} />}
       {page === "lists" && <ListsPage />}
@@ -107,6 +124,15 @@ function Dashboard() {
       {helpOpen && <ShortcutsHelp onClose={() => setHelpOpen(false)} />}
       {statsOpen && <StatsPanel onClose={() => setStatsOpen(false)} />}
       {settingsOpen && <SettingsModal onClose={() => setSettingsOpen(false)} />}
+      {accountOpen && (
+        <AccountModal
+          onClose={() => {
+            setAccountOpen(false);
+            setGoogleFailed(false);
+          }}
+          initialError={googleFailed ? "Google sign-in did not finish. Try again." : ""}
+        />
+      )}
       {focusOpen && (
         <FocusMode
           cards={getLiveCards()}
@@ -120,8 +146,10 @@ function Dashboard() {
 
 export default function App() {
   return (
-    <PomodoroProvider>
-      <Dashboard />
-    </PomodoroProvider>
+    <AccountProvider>
+      <PomodoroProvider>
+        <Dashboard />
+      </PomodoroProvider>
+    </AccountProvider>
   );
 }

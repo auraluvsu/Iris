@@ -1,4 +1,13 @@
-import { LayoutGrid, List, Focus, Download, Settings, CalendarDays, BarChart3 } from "lucide-react";
+import {
+  LayoutGrid,
+  List,
+  Focus,
+  Download,
+  Settings,
+  CalendarDays,
+  BarChart3,
+  CircleUser,
+} from "lucide-react";
 import { ReactNode } from "react";
 import { exportJSON } from "../utils/exportData";
 import { useIsMobile } from "../utils/useMediaQuery";
@@ -11,9 +20,21 @@ interface TopbarProps {
   onFocus: () => void;
   onSettings: () => void;
   onStats: () => void;
+  /** Left out when the build has no accounts. */
+  onAccount?: () => void;
+  signedIn?: boolean;
 }
 
-export default function Topbar({ page, setPage, onFocus, onSettings, onStats }: TopbarProps) {
+export default function Topbar({
+  page,
+  setPage,
+  onFocus,
+  onSettings,
+  onStats,
+  onAccount,
+  signedIn,
+}: TopbarProps) {
+  const accountLabel = signedIn ? "Account" : "Sign in";
   const mobile = useIsMobile();
 
   // On phones the page tabs live in the bottom bar, and export lives in Settings.
@@ -28,6 +49,14 @@ export default function Topbar({ page, setPage, onFocus, onSettings, onStats }: 
           <ActionBtn onClick={onFocus} icon={<Focus size={18} />} label="Focus" accent iconOnly />
           <ActionBtn onClick={onStats} icon={<BarChart3 size={18} />} label="Stats" iconOnly />
           <ActionBtn onClick={onSettings} icon={<Settings size={18} />} label="Settings" iconOnly />
+          {onAccount && (
+            <ActionBtn
+              onClick={onAccount}
+              icon={<CircleUser size={18} />}
+              label={accountLabel}
+              iconOnly
+            />
+          )}
         </div>
       </header>
     );
@@ -67,6 +96,9 @@ export default function Topbar({ page, setPage, onFocus, onSettings, onStats }: 
         <ActionBtn onClick={exportJSON} icon={<Download size={14} />} label="Export" />
         <ActionBtn onClick={onStats} icon={<BarChart3 size={14} />} label="Stats" />
         <ActionBtn onClick={onSettings} icon={<Settings size={14} />} label="Settings" />
+        {onAccount && (
+          <ActionBtn onClick={onAccount} icon={<CircleUser size={14} />} label={accountLabel} />
+        )}
       </div>
     </header>
   );
