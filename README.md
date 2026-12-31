@@ -1,6 +1,6 @@
 # Iris
 
-A client-only task board built with React, TypeScript and Vite. Everything is stored in your browser's `localStorage`: there is no account and no backend.
+A local-first task board built with React, TypeScript and Vite. Everything is stored in your browser and works offline. Sign in if you want it synced between devices.
 
 ## Features
 
@@ -33,6 +33,13 @@ Pick up to three cards for today. The selection resets each day (stored per loca
 ### Stats
 
 Cards completed per day for the last 7 days, and Pomodoro sessions per card.
+
+### Accounts and sync (optional)
+
+- Sign up with email (confirmed by a code) or continue with Google.
+- Cards, archive, lists, Pomodoro counts and timer settings sync between devices. Theme, backdrop and the daily focus selection stay on each device.
+- Changes made offline are merged when you reconnect. If two devices edit the same card, the last one to sync wins.
+- Built on [Neon](https://neon.com) Auth and its Data API, with Row-Level Security. Without the variables in `.env.example`, Iris runs without accounts. See [docs/neon.md](docs/neon.md).
 
 ### Settings, backup and themes
 
@@ -87,7 +94,7 @@ CI runs typecheck, lint, tests and build, then the Playwright suite. Run `npx pl
 
 ## Data and privacy
 
-All data stays in `localStorage` on your device. The one network call the app makes on its own is fetching a link's page title when you add a link to a card, which goes through the third-party `api.allorigins.win` proxy. Fonts come from Google Fonts.
+Without an account, all data stays in `localStorage` on your device. With one, the synced data above is also stored in a Neon Postgres database, where Row-Level Security limits each account to its own rows. It is not end-to-end encrypted. Signed-out visitors never contact Neon. The app also fetches a link's page title when you add a link to a card. That goes through the third-party `api.allorigins.win` proxy. Fonts come from Google Fonts.
 
 ## Project layout
 

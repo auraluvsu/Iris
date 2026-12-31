@@ -1,11 +1,11 @@
-import { useMemo, useState, CSSProperties } from "react";
+import { useEffect, useMemo, useState, CSSProperties } from "react";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import CardModal from "../components/CardModal";
 import { groupByDue, monthGrid, monthLabel, shiftMonth } from "../utils/calendar";
 import { toDateString } from "../utils/recurrence";
 import { upsertCard } from "../utils/cardOps";
 import { collectTags } from "../utils/tags";
-import { load, save, isCardArray } from "../utils/storage";
+import { load, save, isCardArray, onReplaced } from "../utils/storage";
 import { useIsMobile } from "../utils/useMediaQuery";
 import type { Card } from "../types";
 
@@ -32,6 +32,8 @@ export default function CalendarPage() {
   const [cards, setCards] = useState<Card[]>(() => load("cards", [], isCardArray));
   const [modal, setModal] = useState<ModalState | null>(null);
   const [selected, setSelected] = useState(() => toDateString(now));
+
+  useEffect(() => onReplaced(() => setCards(load("cards", [], isCardArray))), []);
 
   const today = toDateString(now);
   const weeks = useMemo(() => monthGrid(cursor.year, cursor.month), [cursor.year, cursor.month]);

@@ -4,7 +4,7 @@ Guidance for LLM sessions working in this repo. Read this first, then `TODO.md` 
 
 ## What this is
 
-**Iris** (package name `task-tracker`) is a client-only React + TypeScript + Vite task board. There is no backend. All data lives in the browser's `localStorage`.
+**Iris** (package name `task-tracker`) is a local-first React + TypeScript + Vite task board. All data lives in the browser's `localStorage`. Optional accounts sync it through Neon Auth and the Neon Data API, called directly from the browser. There is no server of our own. See `docs/neon.md`.
 
 Features:
 
@@ -15,6 +15,7 @@ Features:
 - **Pomodoro**: a global timer that can be attached to a card. Work, break, and long-break lengths are configurable, with optional sound and browser notification at the end of a phase. Session counts are kept per card and persisted.
 - **Stats**: cards completed per day (last 7 days) and Pomodoro sessions per card.
 - **Settings**: theme (dark / light / system), Pomodoro options, and JSON export and import (merge or replace).
+- **Accounts and sync** (optional, off without the `VITE_NEON_*` variables): email with a code, Google, password reset, and sync of cards, archive, lists, Pomodoro counts and settings.
 - **Keyboard shortcuts**: press `?` in the app for the list. The table lives in `utils/shortcuts.ts`.
 - **Backdrops**: 14 photo backdrops (`public/backdrops/*.webp`) plus a default.
 - **PWA**: web manifest and a service worker (`public/sw.js`), registered in production builds only. The app works offline after the first load.
@@ -59,6 +60,7 @@ src/
     BackdropLayers.tsx  crossfade background layers
     FilterBar.tsx       search and filters for the board
     SettingsModal.tsx   theme, Pomodoro options, export and import
+    AccountModal.tsx    sign up, sign in, password reset, sync status, sign out
     StatsPanel.tsx      weekly stats
     ShortcutsHelp.tsx   keyboard shortcut overlay
     UndoToast.tsx       "Deleted / Archived ... Undo" toast
@@ -81,10 +83,20 @@ src/
     useFocusTrap.ts     focus trap hook for dialogs
     useMediaQuery.ts    useMediaQuery / useIsMobile (MOBILE_QUERY, max-width 700px)
     sheetStyles.ts      SHEET_OVERLAY / SHEET_MODAL: bottom-sheet overrides for dialogs on phones
+    neon.ts             lazy Neon client, accountsEnabled
+    auth.ts             every auth call, and readable errors
+    accountContext.tsx  AccountProvider (who is signed in). The hook is useAccount in useAccount.ts
+    useSync.ts          when to sync, sync status, signing out
+    sync.ts             one sync: pull, merge, write locally, push
+    syncMerge.ts        three-way merge (pure)
+    syncData.ts         localStorage keys <-> sync records
+    syncRemote.ts       reads and writes public.records
     dueDate.ts, list.ts, listToCard.ts
   test/setup.ts         jest-dom matchers; clears localStorage after each test
   test/render.tsx       renderWithPomodoro() and makeCard() helpers
 e2e/                    Playwright tests. smoke.spec.ts runs on desktop Chrome, mobile.spec.ts on a Pixel 7 (see playwright.config.ts)
+db/migrations/          SQL for the Neon database, applied by hand (docs/neon.md)
+db/tests/rls.sql        checks that users can't reach each other's rows
 public/sw.js            service worker. manifest.webmanifest and icons/ sit next to it
 ```
 
@@ -104,11 +116,17 @@ localStorage keys (all values are JSON):
 | `pomodoroSessions` | `{[cardId]: number}` completed work sessions                                 |
 | `pomodoroSettings` | `{workMins, breakMins, longBreakMins, longBreakEvery, sound, notify}`        |
 | `theme`            | `"dark"`, `"light"`, or `"system"`                                           |
+| `account`          | `{id, email}` of the signed-in user, or `null`                               |
+| `sync`             | `{userId, base}`: whose data this is, and a hash per record at the last sync |
 | `schemaVersion`    | number, currently `1`                                                        |
 
 `Card` has optional `tags`, `repeat`, `completedAt`, and `archivedAt`. Optional means old data stays valid without migration.
 
 Read and write through `utils/storage.ts` (`load` never throws and can validate, `save` swallows quota errors). When you change a shape, update `types.ts`, `exportData.ts`, `importData.ts` (it sanitizes every field), and every reader. Bump `SCHEMA_VERSION` only for a breaking change, and add the migration to `MIGRATIONS` in `utils/storage.ts` in the same commit (keyed by the version it upgrades from). `runMigrations()` runs at startup, stamps after each step, and leaves data from a newer app alone. There are no migrations yet.
+
+### Sync
+
+Each card, list, Pomodoro count and setting is one row in `public.records`. When you change a synced shape, also check `syncData.ts`. A new synced key needs an entry in `SYNCED_KEYS`, `toSnapshot`, `fromSnapshot` and `parseRow`. A new kind also needs the `check` constraint in the database.
 
 ## Conventions
 
@@ -134,6 +152,11 @@ Read and write through `utils/storage.ts` (`load` never throws and can validate,
 - The Pomodoro countdown comes from an end timestamp (`endAtRef`), not from counting ticks, so background-tab throttling does not slow it. The interval only refreshes the display.
 - Dates used as keys (`focus-YYYY-MM-DD`) are local dates from `toDateString()`, never `toISOString()`, which is UTC.
 - `CardModal.addLink()` fetches each link's `<title>` through `https://api.allorigins.win/get?url=…`. This sends every URL the user adds to a third-party proxy. Keep this in mind for any change near it.
+- Sync compares this device, the server, and the last agreed state (`sync.base`). An item in the base but missing locally is deleted for every device, so never empty or drop a synced key directly. Use `clearDevice()` or `takeOver()`.
+- `syncOnce()` must not `await` between reading and writing localStorage, or an edit made in between is lost.
+- Pages keep their own copy of stored data. Subscribe to `onReplaced()` in any component that does, or it will save stale data over a sync or another tab's change.
+- Every table the Data API can reach needs RLS and policies in the migration that creates it. Run `db/tests/rls.sql` after changing one.
+- `VITE_*` variables are public. Never put `DATABASE_URL` in one.
 - `dist/` is git-ignored. Don't commit build output.
 - The README was rewritten for the current feature set. If it disagrees with the code, trust the code and fix the README.
 - There is no router. Navigation is `useState` in `App.tsx`.
@@ -142,5 +165,5 @@ Read and write through `utils/storage.ts` (`load` never throws and can validate,
 
 - Keep changes small and in the style of the file you touch. Don't refactor across files unless asked.
 - Don't add dependencies without a reason. The dependency list is short on purpose.
-- Don't add a backend, auth, or network calls without asking. The app is intentionally local-only, apart from the link-title fetch noted above.
+- Don't add network calls without asking. The app must keep working signed out and offline. Today it only contacts Neon (once signed in) and the link-title proxy noted above.
 - Commit messages mostly follow Conventional Commits (`feat:`, `fix:`, `refactor:`, `docs:`, `chore:`, `test:`). A few older commits don't.

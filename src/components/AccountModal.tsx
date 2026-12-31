@@ -11,6 +11,7 @@ import {
   toAuthFailure,
 } from "../utils/auth";
 import { SHEET_MODAL, SHEET_OVERLAY } from "../utils/sheetStyles";
+import type { Sync, SyncStatus } from "../utils/useSync";
 import { useAccount } from "../utils/useAccount";
 import { useFocusTrap } from "../utils/useFocusTrap";
 import { useIsMobile } from "../utils/useMediaQuery";
@@ -27,15 +28,24 @@ const TEXT: Record<Mode, { title: string; submit: string }> = {
 
 const MIN_PASSWORD = 8;
 
+const SYNC_TEXT: Record<SyncStatus, string> = {
+  off: "",
+  syncing: "Syncing…",
+  synced: "Cards, lists and timer settings are synced.",
+  failed: "Not synced. Changes are safe on this device and Iris will try again.",
+  choose: "",
+};
+
 interface AccountModalProps {
+  sync: Sync;
   onClose: () => void;
   /** Shown when the dialog opens, for example after a failed Google sign-in. */
   initialError?: string;
 }
 
-export default function AccountModal({ onClose, initialError = "" }: AccountModalProps) {
+export default function AccountModal({ sync, onClose, initialError = "" }: AccountModalProps) {
   const mobile = useIsMobile();
-  const { user, refresh, signOut } = useAccount();
+  const { user, refresh } = useAccount();
   const [mode, setMode] = useState<Mode>("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -64,6 +74,18 @@ export default function AccountModal({ onClose, initialError = "" }: AccountModa
       // Neon emails a fresh code when someone signs in before confirming their address.
       if (failure.reason === "unverified") go("confirm");
       else setError(failure.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const leave = async (clear: boolean): Promise<void> => {
+    setBusy(true);
+    setError("");
+    try {
+      await sync.leave(clear);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Something went wrong. Try again.");
     } finally {
       setBusy(false);
     }
@@ -137,12 +159,44 @@ export default function AccountModal({ onClose, initialError = "" }: AccountModa
               <p style={s.text}>
                 Signed in as <strong>{user.email}</strong>
               </p>
-              <button style={s.btn} disabled={busy} onClick={() => void run(signOut)}>
+              {sync.status === "choose" ? (
+                <>
+                  <p style={s.text}>
+                    This device has cards and lists from another account. Add them to this account,
+                    or remove them from this device?
+                  </p>
+                  <button style={s.btn} onClick={() => sync.choose(true)}>
+                    Add to this account
+                  </button>
+                  <button
+                    style={{ ...s.btn, color: "var(--urgent)" }}
+                    onClick={() => sync.choose(false)}
+                  >
+                    Remove from this device
+                  </button>
+                </>
+              ) : (
+                <p style={s.text} role="status">
+                  {SYNC_TEXT[sync.status]}
+                </p>
+              )}
+              <button style={s.btn} disabled={busy} onClick={() => void leave(false)}>
                 Sign out
               </button>
+              {sync.status !== "choose" && (
+                <button style={s.btn} disabled={busy} onClick={() => void leave(true)}>
+                  Sign out and clear this device
+                </button>
+              )}
             </>
           ) : (
             <>
+              {(mode === "signin" || mode === "signup") && (
+                <p style={s.text}>
+                  Sync your cards and lists between devices. What is on this device is added to your
+                  account.
+                </p>
+              )}
               <form style={s.form} onSubmit={submit}>
                 {needsCode && (
                   <p style={s.text}>

@@ -2,7 +2,7 @@
 
 Updated 2026-12-15 (mobile layout added). The earlier "Top 5 Pressing Items" are all done (typecheck, lint, Pomodoro double-count, link-title proxy disclosure, README). Every roadmap item below is implemented on the `feat/roadmap` branch. Each has a GitHub issue.
 
-Not started on purpose: #6 (Neon backend) and #7 (remove localStorage). Both need an owner decision first, since they end the local-only design.
+#6 (Neon) is implemented as optional accounts and sync. `docs/neon.md` lists what is left before real users sign up. Not started on purpose: #7 (remove localStorage). It needs an owner decision first, since sync relies on local storage and removing it would end offline use.
 
 ## Features
 
