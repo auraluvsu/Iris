@@ -26,3 +26,7 @@ dist-ssr
 # Playwright
 test-results
 playwright-report
+
+# Neon CLI context and local secrets
+.neon
+.env
