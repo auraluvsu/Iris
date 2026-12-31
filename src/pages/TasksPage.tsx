@@ -38,7 +38,7 @@ import BackdropLayers from "../components/BackdropLayers";
 import { BACKDROPS } from "../types.constants";
 import ArchiveDrawer from "../components/ArchiveDrawer";
 import { getDueState, formatDue } from "../utils/dueDate";
-import { load, save, isCardArray } from "../utils/storage";
+import { load, save, isCardArray, onReplaced } from "../utils/storage";
 import { insertAt } from "../utils/list";
 import { moveToStage } from "../utils/recurrence";
 import { upsertCard } from "../utils/cardOps";
@@ -130,6 +130,15 @@ export default function TasksPage({ searchRef }: TasksPageProps) {
     cardsRef.current = cards;
     archivedRef.current = archived;
   }, [cards, archived]);
+
+  useEffect(
+    () =>
+      onReplaced(() => {
+        setCards(load("cards", [], isCardArray));
+        setArchived(load("archived", [], isCardArray));
+      }),
+    [],
+  );
 
   const persist = (updated: Card[]): void => {
     setCards(updated);

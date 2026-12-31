@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback, ReactNode } from "react";
 import { Ctx } from "../types.constants";
+import { onReplaced } from "./storage";
 import { alertPhaseEnd } from "./pomodoroAlerts";
 import {
   breakSecsAfter,
@@ -97,6 +98,27 @@ export function PomodoroProvider({ children }: { children: ReactNode }) {
     setPhaseTotal(totalRef.current);
   }, []);
 
+  const applySettings = useCallback((next: PomodoroSettings): void => {
+    settingsRef.current = next;
+    setSettings(next);
+    // A running phase keeps its length. Only an idle timer follows the new setting.
+    if (!cardIdRef.current) {
+      totalRef.current = next.workMins * 60;
+      remainingRef.current = totalRef.current;
+      setRemaining(totalRef.current);
+      setPhaseTotal(totalRef.current);
+    }
+  }, []);
+
+  useEffect(
+    () =>
+      onReplaced(() => {
+        setSessions(loadSessions());
+        applySettings(loadSettings());
+      }),
+    [applySettings],
+  );
+
   useEffect(() => {
     saveSessions(sessions);
   }, [sessions]);
@@ -166,16 +188,8 @@ export function PomodoroProvider({ children }: { children: ReactNode }) {
   };
   const updateSettings = (patch: Partial<PomodoroSettings>): void => {
     const next = normalizeSettings({ ...settingsRef.current, ...patch });
-    settingsRef.current = next;
-    setSettings(next);
+    applySettings(next);
     saveSettings(next);
-    // A running phase keeps its length. Only an idle timer follows the new setting.
-    if (!cardIdRef.current) {
-      totalRef.current = next.workMins * 60;
-      remainingRef.current = totalRef.current;
-      setRemaining(totalRef.current);
-      setPhaseTotal(totalRef.current);
-    }
   };
   const detach = (): void => setFloating(true);
   const attach = (): void => setFloating(false);

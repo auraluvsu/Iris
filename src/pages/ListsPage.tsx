@@ -1,6 +1,6 @@
-import { useState, ReactNode, CSSProperties } from "react";
+import { useEffect, useState, ReactNode, CSSProperties } from "react";
 import { useIsMobile } from "../utils/useMediaQuery";
-import { load, save, isArray, isCardArray } from "../utils/storage";
+import { load, save, isArray, isCardArray, onReplaced } from "../utils/storage";
 import { itemToCard } from "../utils/listToCard";
 import UndoToast from "../components/UndoToast";
 import type { Card, ListItem, TaskList } from "../types";
@@ -28,6 +28,14 @@ export default function ListsPage() {
   const [creating, setCreating] = useState(false);
   const [newItem, setNewItem] = useState("");
   const [toast, setToast] = useState<{ id: string; message: string } | null>(null);
+
+  useEffect(
+    () =>
+      onReplaced(() => {
+        setLists(load<TaskList[]>("lists", [], isArray as (v: unknown) => v is TaskList[]));
+      }),
+    [],
+  );
 
   const persist = (updated: TaskList[]): void => {
     setLists(updated);

@@ -37,6 +37,34 @@ export function save(key: string, value: unknown): void {
   } catch {
     // Storage full or unavailable. The in-memory state still works for this session.
   }
+  events.dispatchEvent(new CustomEvent("saved", { detail: key }));
+}
+
+const events = new EventTarget();
+
+/** Calls `listener` with the key after every save(). Returns a function that stops it. */
+export function onSaved(listener: (key: string) => void): () => void {
+  const handler = (e: Event): void => listener((e as CustomEvent<string>).detail);
+  events.addEventListener("saved", handler);
+  return () => events.removeEventListener("saved", handler);
+}
+
+/** Says that stored data was replaced underneath the pages that are showing it. */
+export function announceReplaced(): void {
+  events.dispatchEvent(new Event("replaced"));
+}
+
+/**
+ * Calls `listener` when sync or another tab changed stored data, so a page can load it again
+ * instead of saving its old copy over it. Returns a function that stops it.
+ */
+export function onReplaced(listener: () => void): () => void {
+  events.addEventListener("replaced", listener);
+  window.addEventListener("storage", listener);
+  return () => {
+    events.removeEventListener("replaced", listener);
+    window.removeEventListener("storage", listener);
+  };
 }
 
 export const isArray = (value: unknown): value is unknown[] => Array.isArray(value);
